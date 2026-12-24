@@ -1,0 +1,233 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { BLOG_CATEGORIES } from '../../data/blogCategories';
+import { AUTHORS } from '../../data/authors';
+
+const categoryMap = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.slug, c.name]));
+const authorMap = Object.fromEntries(Object.values(AUTHORS).map((a) => [a.id, a]));
+---
+
+<BaseLayout
+  title="Article — FixLanka Tools Blog"
+  description="Read guides and tutorials on FixLanka Tools."
+  canonicalUrl="https://fixlanka.com/blog/"
+  noindex={true}
+>
+  <article id="live-blog-article" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10">
+    <div id="live-blog-loading" class="panel p-8 text-center space-y-3">
+      <p class="mono-label">Loading article…</p>
+    </div>
+
+    <div id="live-blog-error" class="hidden panel p-8 text-center space-y-4">
+      <h1 class="text-2xl font-semibold text-dark-text">Article not found</h1>
+      <p class="text-sm text-dark-secondary">
+        This article may still be a draft or may have been removed.
+      </p>
+      <a href="/blog/" class="btn btn-primary">Back to blog</a>
+    </div>
+
+    <div id="live-blog-content" class="hidden space-y-10">
+      <nav class="flex flex-wrap items-center gap-2 text-xs text-dark-muted" aria-label="Breadcrumb">
+        <a href="/" class="hover:text-dark-text transition-colors">Home</a>
+        <span>/</span>
+        <a href="/blog/" class="hover:text-dark-text transition-colors">Blog</a>
+        <span>/</span>
+        <span id="live-breadcrumb-title" class="text-dark-text font-medium truncate max-w-[260px] sm:max-w-md"></span>
+      </nav>
+
+      <header class="space-y-5">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <a
+            id="live-category-link"
+            href="/blog/"
+            class="px-2.5 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 font-medium"
+          ></a>
+          <span id="live-read-time" class="font-mono text-dark-muted"></span>
+        </div>
+
+        <h1 id="live-title" class="text-3xl sm:text-4xl font-semibold text-dark-text tracking-tight leading-tight"></h1>
+        <p id="live-excerpt" class="text-base text-dark-secondary leading-relaxed"></p>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-dark-border text-xs text-dark-muted">
+          <div>
+            By <span id="live-author" class="text-dark-text font-medium"></span>
+          </div>
+          <div class="font-mono">
+            Published <time id="live-date"></time>
+          </div>
+        </div>
+      </header>
+
+      <figure id="live-cover-wrap" class="rounded-2xl overflow-hidden border border-dark-border bg-dark-card">
+        <img id="live-cover" src="/blog-covers/default.svg" alt="" class="w-full h-auto object-cover" />
+      </figure>
+
+      <div id="live-body" class="blog-prose space-y-5 text-sm sm:text-[15px] text-dark-secondary leading-relaxed"></div>
+
+      <div class="pt-6 border-t border-dark-border">
+        <a href="/blog/" class="btn btn-ghost">← All guides &amp; tutorials</a>
+      </div>
+    </div>
+  </article>
+
+  <script type="application/json" id="live-category-map" set:html={JSON.stringify(categoryMap)} />
+  <script type="application/json" id="live-author-map" set:html={JSON.stringify(authorMap)} />
+  <script>
+    import { getSupabaseClient, type SupabaseArticleRow } from '../../lib/supabase/client';
+    import { renderMarkdown } from '../../lib/blog/markdown';
+
+    async function loadArticle() {
+      const loadingEl = document.getElementById('live-blog-loading');
+      const errorEl = document.getElementById('live-blog-error');
+      const contentEl = document.getElementById('live-blog-content');
+
+      const showError = () => {
+        loadingEl?.classList.add('hidden');
+        errorEl?.classList.remove('hidden');
+      };
+
+      const slug = new URLSearchParams(window.location.search).get('slug')?.trim();
+      const supabase = getSupabaseClient();
+      if (!slug || !supabase) {
+        showError();
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('slug', slug)
+        .eq('status', 'published')
+        .maybeSingle();
+
+      if (error || !data) {
+        showError();
+        return;
+      }
+
+      const row = data as SupabaseArticleRow;
+      if (row.scheduled_for && new Date(row.scheduled_for).getTime() > Date.now()) {
+        showError();
+        return;
+      }
+
+      const catMapEl = document.getElementById('live-category-map');
+      const authorMapEl = document.getElementById('live-author-map');
+      const categoryMap: Record<string, string> = catMapEl ? JSON.parse(catMapEl.textContent || '{}') : {};
+      const authorMap: Record<string, { name: string }> = authorMapEl ? JSON.parse(authorMapEl.textContent || '{}') : {};
+
+      document.title = `${row.seo_title || row.title} — FixLanka Tools`;
+
+      const setText = (id: string, text: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      const words = (row.body_markdown || '').trim().split(/\s+/).filter(Boolean).length;
+      const mins = Math.max(1, Math.ceil(words / 200));
+      const pubDate = new Date(row.published_at || row.created_at || Date.now());
+
+      setText('live-breadcrumb-title', row.title);
+      setText('live-title', row.title);
+      setText('live-excerpt', row.excerpt || row.meta_description || '');
+      setText('live-read-time', `${mins} min read`);
+      setText('live-author', authorMap[row.author_id]?.name || row.author_id || 'FixLanka Team');
+
+      const dateEl = document.getElementById('live-date') as HTMLTimeElement | null;
+      if (dateEl) {
+        dateEl.dateTime = pubDate.toISOString();
+        dateEl.textContent = pubDate.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
+      }
+
+      const catLink = document.getElementById('live-category-link') as HTMLAnchorElement | null;
+      if (catLink) {
+        catLink.href = `/blog/category/${row.category_slug}/`;
+        catLink.textContent = categoryMap[row.category_slug] || row.category_slug;
+      }
+
+      const coverEl = document.getElementById('live-cover') as HTMLImageElement | null;
+      if (coverEl) {
+        coverEl.src = row.featured_image || '/blog-covers/default.svg';
+        coverEl.alt = row.image_alt || row.title;
+      }
+
+      const bodyEl = document.getElementById('live-body');
+      if (bodyEl) {
+        const { html } = renderMarkdown(row.body_markdown || '');
+        bodyEl.innerHTML = html;
+      }
+
+      loadingEl?.classList.add('hidden');
+      contentEl?.classList.remove('hidden');
+    }
+
+    loadArticle();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .blog-prose h2 {
+    font-size: 1.375rem;
+    font-weight: 600;
+    color: rgb(var(--text-main-rgb));
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+  .blog-prose h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: rgb(var(--text-main-rgb));
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .blog-prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .blog-prose ul,
+  .blog-prose ol {
+    padding-left: 1.5rem;
+    margin: 0.75rem 0;
+  }
+  .blog-prose ul {
+    list-style: disc;
+  }
+  .blog-prose ol {
+    list-style: decimal;
+  }
+  .blog-prose li {
+    margin: 0.35rem 0;
+  }
+  .blog-prose code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.375rem;
+    background: rgb(var(--surface-shell-rgb));
+    border: 1px solid var(--border-hairline);
+  }
+  .blog-prose pre {
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: rgb(var(--surface-shell-rgb));
+    border: 1px solid var(--border-hairline);
+    overflow-x: auto;
+  }
+  .blog-prose pre code {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .blog-prose blockquote {
+    border-left: 3px solid var(--accent);
+    padding-left: 1rem;
+    color: rgb(var(--text-body-rgb));
+    font-style: italic;
+  }
+</style>

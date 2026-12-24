@@ -1,67 +1,329 @@
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Manrope';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 300 700;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  src: url('/fonts/manrope-latin.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'IBM Plex Mono';
+  font-family: 'JetBrains Mono';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 600;
   font-display: swap;
-  src: url('/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
 }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------
+   Design tokens — "graphite & lime" tactile dark UI.
+   Light theme is a soft, paper-grey counterpart.
+   ------------------------------------------------------------------ */
 @layer base {
   :root {
-    --surface-shell-rgb: 241 245 249;     /* #f1f5f9 */
-    --surface-page-rgb: 248 250 252;      /* #f8fafc */
+    --surface-shell-rgb: 241 241 244;     /* #f1f1f4 */
+    --surface-page-rgb: 246 246 248;      /* #f6f6f8 */
     --surface-card-rgb: 255 255 255;      /* #ffffff */
-    --surface-raised-rgb: 238 242 247;    /* #eef2f7 */
-    --border-hairline: rgba(15, 23, 42, 0.09);
-    --border-strong: rgba(15, 23, 42, 0.16);
-    --text-main-rgb: 15 23 42;            /* #0f172a */
-    --text-body-rgb: 71 85 105;           /* #475569 */
-    --text-muted-rgb: 82 96 117;          /* #526075 - WCAG AA >= 4.5:1 on all light surfaces */
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
+    --surface-raised-rgb: 236 236 240;    /* #ececf0 */
+    --border-hairline: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.15);
+    --text-main-rgb: 29 29 31;            /* #1d1d1f */
+    --text-body-rgb: 72 72 78;            /* #48484e */
+    --text-muted-rgb: 98 98 105;          /* #626269 - AA on light surfaces */
+    --accent: #4d7a1c;
+    --accent-hover: #3d6316;
+    --accent-ink: #ffffff;
+    --accent-soft-rgb: 77 122 28;
+    --hl-rgb: 255 255 255;
+
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 26px -10px rgb(0 0 0 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    --shadow-raised-sm: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 16px -8px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    --shadow-raised-hover: 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 38px -12px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    --shadow-well: inset 0 1px 3px rgb(0 0 0 / 0.08), inset 0 0 0 1px rgb(0 0 0 / 0.03);
+    --shadow-well-sm: inset 0 1px 2px rgb(0 0 0 / 0.07);
+    --card-grad: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
+    --tile-grad: linear-gradient(160deg, #ffffff 0%, #f0f0f3 100%);
+    --page-glow: radial-gradient(1100px 520px at 18% -8%, rgb(131 169 75 / 0.10), transparent 60%);
   }
 
   .dark {
-    --surface-shell-rgb: 7 9 15;          /* #07090f */
-    --surface-page-rgb: 11 15 23;         /* #0b0f17 */
-    --surface-card-rgb: 17 22 34;         /* #111622 */
-    --surface-raised-rgb: 25 32 48;       /* #192030 */
-    --border-hairline: rgba(226, 232, 240, 0.08);
-    --border-strong: rgba(226, 232, 240, 0.16);
-    --text-main-rgb: 241 245 249;         /* #f1f5f9 */
-    --text-body-rgb: 148 163 184;         /* #94a3b8 */
-    --text-muted-rgb: 138 154 176;        /* #8a9ab0 - WCAG AA >= 4.5:1 on all dark surfaces */
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
+    --surface-shell-rgb: 16 18 17;        /* #101211 obsidian */
+    --surface-page-rgb: 20 23 21;         /* #141715 */
+    --surface-card-rgb: 25 29 26;         /* #191d1a */
+    --surface-raised-rgb: 37 42 38;       /* #252a26 graphite */
+    --border-hairline: rgba(233, 236, 231, 0.07);
+    --border-strong: rgba(233, 236, 231, 0.14);
+    --text-main-rgb: 233 236 231;         /* #e9ece7 */
+    --text-body-rgb: 170 178 168;         /* #aab2a8 */
+    --text-muted-rgb: 132 140 131;        /* #848c83 - AA on dark surfaces */
+    --accent: #b2d680;
+    --accent-hover: #c3e29a;
+    --accent-ink: #101211;
+    --accent-soft-rgb: 178 214 128;
+    --hl-rgb: 233 236 231;
+
+    --shadow-raised: inset 0 1px 0 rgb(233 236 231 / 0.06), 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 26px -6px rgb(0 0 0 / 0.55);
+    --shadow-raised-sm: inset 0 1px 0 rgb(233 236 231 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 16px -4px rgb(0 0 0 / 0.5);
+    --shadow-raised-hover: inset 0 1px 0 rgb(233 236 231 / 0.08), 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 38px -8px rgb(0 0 0 / 0.6);
+    --shadow-well: inset 0 1px 3px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(233 236 231 / 0.025);
+    --shadow-well-sm: inset 0 1px 2px rgb(0 0 0 / 0.4);
+    --card-grad: linear-gradient(180deg, #1c211d 0%, #171b18 100%);
+    --tile-grad: linear-gradient(160deg, #2b302c 0%, #1a1e1b 100%);
+    --page-glow: radial-gradient(1100px 520px at 18% -8%, rgb(131 169 75 / 0.09), transparent 60%);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: rgb(var(--surface-page-rgb));
+    background-image: var(--page-glow);
+    background-repeat: no-repeat;
     color: rgb(var(--text-main-rgb));
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Reusable building blocks
+   ------------------------------------------------------------------ */
+@layer components {
+  .container-x {
+    @apply max-w-6xl mx-auto px-5 sm:px-8;
+  }
+
+  /* Mono uppercase overline, e.g. "THE TOOLS" */
+  .eyebrow {
+    @apply font-mono uppercase;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  .mono-label {
+    @apply font-mono uppercase text-dark-muted;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+  }
+
+  .display-xl {
+    @apply font-light tracking-tight text-dark-text;
+    font-size: clamp(2.5rem, 5.2vw, 4rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+
+  .display-lg {
+    @apply font-normal text-dark-text;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+
+  .lead {
+    @apply text-dark-secondary;
+    font-size: clamp(1rem, 1.4vw, 1.125rem);
+    line-height: 1.6;
+  }
+
+  /* Tactile surfaces */
+  .panel {
+    background: var(--card-grad);
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    box-shadow: var(--shadow-raised);
+  }
+
+  .panel-hover {
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+  .panel-hover:hover {
+    box-shadow: var(--shadow-raised-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  .well {
+    background: rgb(var(--surface-shell-rgb));
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-well);
+  }
+
+  .tile {
+    background: var(--tile-grad);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    box-shadow: var(--shadow-raised-sm);
+  }
+
+  /* Pill chips */
+  .chip {
+    @apply inline-flex items-center gap-2 font-mono uppercase text-dark-text;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: rgb(var(--surface-shell-rgb));
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-well-sm);
+  }
+
+  .chip-accent {
+    color: var(--accent);
+  }
+
+  .dot {
+    @apply inline-block rounded-full;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgb(var(--accent-soft-rgb) / 0.7);
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-mono uppercase whitespace-nowrap select-none;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 22px -8px rgb(var(--accent-soft-rgb) / 0.55);
+  }
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-ghost {
+    @apply text-dark-text;
+    background: rgb(var(--surface-raised-rgb) / 0.6);
+    border-color: var(--border-hairline);
+    box-shadow: var(--shadow-raised-sm);
+  }
+  .btn-ghost:hover {
+    border-color: var(--border-strong);
+    background: rgb(var(--surface-raised-rgb));
+  }
+
+  .btn-sm {
+    font-size: 10px;
+    padding: 6px 12px;
+  }
+
+  .icon-btn {
+    @apply inline-flex items-center justify-center text-dark-secondary;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: rgb(var(--surface-shell-rgb));
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-raised-sm);
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .icon-btn:hover {
+    @apply text-dark-text;
+    border-color: var(--border-strong);
+  }
+
+  /* Segmented filter control */
+  .seg {
+    @apply inline-flex flex-wrap max-w-full;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 24px;
+    background: rgb(var(--surface-shell-rgb));
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-well-sm);
+  }
+  .seg button {
+    @apply font-mono uppercase text-dark-muted;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+  }
+  .seg button:hover {
+    @apply text-dark-text;
+  }
+  .seg button[aria-selected='true'] {
+    color: var(--accent);
+    background: rgb(var(--surface-card-rgb));
+    border-color: var(--border-hairline);
+    box-shadow: var(--shadow-raised-sm);
+  }
+
+  .rule {
+    @apply border-0 border-t border-dark-border;
+  }
+
+  /* Accordion */
+  .faq-item summary {
+    list-style: none;
+  }
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq-item[open] .faq-plus {
+    transform: rotate(45deg);
+    color: var(--accent);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Theme bridge: legacy brand utilities used inside tool UIs.
+   In dark mode, solid brand buttons become lime with dark ink.
+   ------------------------------------------------------------------ */
+.dark .bg-brand-600 {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+.dark .hover\:bg-brand-700:hover {
+  background-color: var(--accent-hover);
+}
+.dark .border-brand-600 {
+  border-color: var(--accent);
+}
+
+/* Give legacy card surfaces (tool pages, blog, admin) the tactile look */
+:is(div, section, article, aside, a, li, header).bg-dark-card.border:is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+  background-image: var(--card-grad);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 0;
 }
 
 /* Custom scrollbars */
@@ -75,10 +337,19 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.35);
+  background: rgb(var(--text-muted-rgb) / 0.35);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.55);
+  background: rgb(var(--text-muted-rgb) / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .panel-hover:hover {
+    transform: none;
+  }
 }

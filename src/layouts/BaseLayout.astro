@@ -96,7 +96,7 @@ if (includeWebsiteSchema) {
     {/* Favicon & Agent Discovery */}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="ard" href="/.well-known/ard.json" />
-    <meta name="theme-color" content="#0b0f17" />
+    <meta name="theme-color" content="#141715" />
 
     {/* Open Graph / Facebook */}
     <meta property="og:type" content={type} />
@@ -118,7 +118,7 @@ if (includeWebsiteSchema) {
       as="font"
       type="font/woff2"
       crossorigin
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/manrope-latin.woff2"
     />
 
     <SchemaOrg data={baseSchemas} />
@@ -157,7 +157,7 @@ if (includeWebsiteSchema) {
       }
     </script>
   </head>
-  <body class="min-h-screen flex flex-col bg-dark-surface text-dark-text font-sans selection:bg-brand-500/20 selection:text-brand-600 dark:selection:text-brand-400">
+  <body class="min-h-screen flex flex-col text-dark-text font-sans selection:bg-brand-500/30 selection:text-dark-text">
     <Header />
     <main class="flex-grow">
       <slot />

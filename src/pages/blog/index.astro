@@ -8,6 +8,8 @@ const articles = await getPublishedArticles();
 const activeCategorySlugs = new Set(articles.map((a) => a.data.category));
 const populatedCategories = BLOG_CATEGORIES.filter((c) => activeCategorySlugs.has(c.slug));
 
+const categoryMap = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.slug, c.name]));
+
 const schemaData = [
   {
     '@type': 'Blog',
@@ -62,13 +64,14 @@ const schemaData = [
       )}
     </header>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div id="blog-articles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {articles.map((entry) => {
         const cat = getBlogCategoryBySlug(entry.data.category);
         const mins = estimateReadingTimeMinutes(entry.body);
         return (
           <a
             href={`/blog/${entry.slug}/`}
+            data-article-slug={entry.slug}
             class="group rounded-2xl bg-dark-card border border-dark-border hover:border-brand-500/40 overflow-hidden flex flex-col justify-between transition-colors"
           >
             <div>
@@ -113,4 +116,111 @@ const schemaData = [
       })}
     </div>
   </div>
+
+  <script type="application/json" id="blog-category-map" set:html={JSON.stringify(categoryMap)} />
+  <script>
+    import { getSupabaseClient, type SupabaseArticleRow } from '../../lib/supabase/client';
+
+    async function hydrateLivePosts() {
+      const grid = document.getElementById('blog-articles-grid');
+      const supabase = getSupabaseClient();
+      if (!grid || !supabase) return;
+
+      const catMapEl = document.getElementById('blog-category-map');
+      const categoryMap: Record<string, string> = catMapEl ? JSON.parse(catMapEl.textContent || '{}') : {};
+
+      const existingSlugs = new Set(
+        Array.from(grid.querySelectorAll<HTMLElement>('[data-article-slug]')).map(
+          (el) => el.dataset.articleSlug || ''
+        )
+      );
+
+      const { data, error } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('status', 'published')
+        .order('published_at', { ascending: false });
+
+      if (error || !data) return;
+
+      const now = Date.now();
+      const fresh = (data as SupabaseArticleRow[]).filter((row) => {
+        if (existingSlugs.has(row.slug)) return false;
+        if (row.scheduled_for && new Date(row.scheduled_for).getTime() > now) return false;
+        return true;
+      });
+
+      // Prepend newest first
+      for (const row of fresh.reverse()) {
+        const pubDate = new Date(row.published_at || row.created_at || Date.now());
+        const words = (row.body_markdown || '').trim().split(/\s+/).filter(Boolean).length;
+        const mins = Math.max(1, Math.ceil(words / 200));
+
+        const card = document.createElement('a');
+        card.href = `/blog/view/?slug=${encodeURIComponent(row.slug)}`;
+        card.dataset.articleSlug = row.slug;
+        card.className =
+          'group rounded-2xl bg-dark-card border border-dark-border hover:border-brand-500/40 overflow-hidden flex flex-col justify-between transition-colors';
+
+        const top = document.createElement('div');
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'aspect-[1200/630] bg-dark-bg border-b border-dark-border overflow-hidden';
+        const img = document.createElement('img');
+        img.src = row.featured_image || '/blog-covers/default.svg';
+        img.alt = row.image_alt || row.title;
+        img.width = 1200;
+        img.height = 630;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.className = 'w-full h-full object-cover';
+        imgWrap.appendChild(img);
+
+        const body = document.createElement('div');
+        body.className = 'p-5 space-y-2.5';
+
+        const meta = document.createElement('div');
+        meta.className = 'flex items-center justify-between text-xs';
+        const catSpan = document.createElement('span');
+        catSpan.className = 'font-medium text-brand-700 dark:text-brand-400';
+        catSpan.textContent = categoryMap[row.category_slug] || row.category_slug;
+        const readSpan = document.createElement('span');
+        readSpan.className = 'font-mono text-dark-muted';
+        readSpan.textContent = `${mins} min read`;
+        meta.append(catSpan, readSpan);
+
+        const h2 = document.createElement('h2');
+        h2.className =
+          'text-base font-semibold text-dark-text group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors';
+        h2.textContent = row.title;
+
+        const p = document.createElement('p');
+        p.className = 'text-xs text-dark-secondary line-clamp-3 leading-relaxed';
+        p.textContent = row.excerpt || row.meta_description || '';
+
+        body.append(meta, h2, p);
+        top.append(imgWrap, body);
+
+        const footer = document.createElement('div');
+        footer.className =
+          'px-5 py-3 border-t border-dark-border flex items-center justify-between text-xs text-dark-muted';
+        const time = document.createElement('time');
+        time.dateTime = pubDate.toISOString();
+        time.textContent = pubDate.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
+        const cta = document.createElement('span');
+        cta.className = 'font-medium text-brand-700 dark:text-brand-400';
+        cta.textContent = 'Read guide →';
+        footer.append(time, cta);
+
+        card.append(top, footer);
+        grid.prepend(card);
+      }
+    }
+
+    hydrateLivePosts();
+  </script>
 </BaseLayout>

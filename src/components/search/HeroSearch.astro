@@ -4,7 +4,7 @@
 <div id="hero-search-container" class="relative w-full max-w-xl">
   <form
     id="hero-search-form"
-    class="relative flex items-center w-full shadow-sm dark:shadow-none rounded-xl"
+    class="relative flex items-center w-full p-1.5 rounded-full well"
     role="search"
   >
     <div class="relative flex-grow flex items-center">
@@ -24,10 +24,10 @@
       <input
         id="hero-search-input"
         type="text"
-        placeholder="Search for a tool... (e.g. compress photo, merge pdf, qr code)"
+        placeholder="Search: compress photo, merge pdf, qr code…"
         aria-label="Search for a tool"
         autocomplete="off"
-        class="w-full pl-10 pr-12 py-3 bg-dark-card border border-dark-border border-r-0 focus:border-brand-500 rounded-l-xl text-sm text-dark-text placeholder-dark-muted focus:outline-none transition-colors"
+        class="w-full pl-10 pr-10 py-2.5 bg-transparent border-0 text-sm font-mono text-dark-text placeholder-dark-muted focus:outline-none focus-visible:outline-none"
       />
       <button
         id="hero-search-clear"
@@ -50,17 +50,14 @@
         </svg>
       </button>
     </div>
-    <button
-      type="submit"
-      class="px-5 py-3 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-r-xl border border-brand-600 transition-colors flex-shrink-0 flex items-center gap-1.5"
-    >
+    <button type="submit" class="btn btn-primary flex-shrink-0">
       <span>Search</span>
     </button>
   </form>
 
   <div
     id="hero-search-results"
-    class="hidden absolute top-full left-0 right-0 mt-2 z-30 bg-dark-card border border-dark-border rounded-xl shadow-xl overflow-hidden divide-y divide-dark-border"
+    class="hidden absolute top-full left-0 right-0 mt-2 z-30 panel overflow-hidden divide-y divide-dark-border"
   ></div>
 </div>
 

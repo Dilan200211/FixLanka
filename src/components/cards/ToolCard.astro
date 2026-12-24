@@ -1,45 +1,53 @@
 ---
 import type { ToolDefinition } from '../../types/tool';
+import { CATEGORIES } from '../../data/categories';
+import ToolIcon from '../common/ToolIcon.astro';
 
 interface Props {
   tool: ToolDefinition;
 }
 
 const { tool } = Astro.props;
+const categoryName = CATEGORIES[tool.category]?.name ?? tool.category.replace('-', ' ');
+const FORMAT_LABELS: Record<string, string> = {
+  jpeg: 'JPG', png: 'PNG', webp: 'WebP', tiff: 'TIFF', gif: 'GIF', bmp: 'BMP',
+  pdf: 'PDF', mp4: 'MP4', webm: 'WebM', quicktime: 'MOV', 'x-matroska': 'MKV', json: 'JSON',
+};
+const formats = tool.supportedInputTypes
+  .map((t) => FORMAT_LABELS[t.split('/').pop() ?? ''])
+  .filter(Boolean)
+  .slice(0, 3)
+  .join(' · ');
+const badge = tool.featured ? 'Popular · runs on device' : formats ? `Works with ${formats}` : 'Runs on your device';
 ---
 
 <a
   href={`/tools/${tool.slug}/`}
-  class="group relative flex flex-col justify-between p-5 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none hover:border-brand-500/40 hover:bg-dark-raised/50 transition-[border-color,background-color] duration-150"
+  class="group panel panel-hover flex flex-col p-2.5"
+  data-tool-card
+  data-category={tool.category}
+  data-search={`${tool.name} ${tool.shortDescription} ${tool.keywords.join(' ')} ${categoryName}`.toLowerCase()}
 >
-  <div>
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <span class="text-xs text-dark-muted font-medium capitalize">
-        {tool.category.replace('-', ' ')}
-      </span>
-      {tool.featured && (
-        <span class="text-xs font-medium px-2 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
-          Popular
-        </span>
-      )}
+  {/* Preview well */}
+  <div
+    class="well relative aspect-[16/10] rounded-xl flex items-center justify-center overflow-hidden"
+    style="background-image: radial-gradient(60% 70% at 50% 35%, rgb(var(--accent-soft-rgb) / 0.13), transparent 70%);"
+  >
+    <div class="tile w-14 h-14 flex items-center justify-center text-dark-text group-hover:text-[color:var(--accent)] transition-colors duration-300">
+      <ToolIcon name={tool.icon} class="w-6 h-6" />
     </div>
-
-    <h3 class="text-[15px] font-semibold text-dark-text group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-      {tool.name}
-    </h3>
-
-    <p class="text-xs text-dark-secondary mt-2 line-clamp-2 leading-relaxed">
-      {tool.shortDescription}
-    </p>
+    <span class="absolute bottom-2.5 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.25rem)] truncate px-3 py-1 rounded-full bg-dark-bg/90 border border-dark-border font-mono text-[9.5px] font-medium tracking-[0.08em] uppercase" style="color: var(--accent);">
+      {badge}
+    </span>
   </div>
 
-  <div class="mt-4 pt-3 border-t border-dark-border flex items-center justify-between text-xs text-dark-muted">
-    <span class="flex items-center gap-1.5 font-mono">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-      <span>On-device</span>
-    </span>
-    <span class="text-dark-secondary group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors font-medium">
-      Open →
-    </span>
+  {/* Body */}
+  <div class="px-2 pt-3.5 pb-1.5 flex-1 flex flex-col">
+    <h3 class="text-[15px] font-semibold text-dark-text">{tool.name}</h3>
+    <p class="text-[13px] text-dark-secondary mt-1 line-clamp-2 leading-relaxed">{tool.shortDescription}</p>
+    <div class="mt-auto pt-4 flex items-center justify-between gap-2">
+      <span class="mono-label truncate">{categoryName}</span>
+      <span class="btn btn-ghost btn-sm group-hover:border-dark-border-strong">Open</span>
+    </div>
   </div>
 </a>

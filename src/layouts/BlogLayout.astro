@@ -56,7 +56,9 @@ const schemaData = [
     mainEntityOfPage: canonical,
     datePublished: publishedIso,
     dateModified: modifiedIso,
-    image: `https://fixlanka.com${data.featuredImage}`,
+    image: data.featuredImage.startsWith('http')
+      ? data.featuredImage
+      : `https://fixlanka.com${data.featuredImage}`,
     articleSection: category?.name ?? data.category,
     keywords: data.tags.join(', '),
     author: {
@@ -94,7 +96,7 @@ const schemaData = [
   title={pageTitle}
   description={data.metaDescription}
   canonicalUrl={canonical}
-  ogImage={`https://fixlanka.com${data.featuredImage}`}
+  ogImage={data.featuredImage.startsWith('http') ? data.featuredImage : `https://fixlanka.com${data.featuredImage}`}
   type="article"
   noindex={data.noindex}
 >

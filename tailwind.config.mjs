@@ -16,13 +16,17 @@ export default {
           secondary: 'rgb(var(--text-body-rgb) / <alpha-value>)',
           muted: 'rgb(var(--text-muted-rgb) / <alpha-value>)',
         },
+        // Lime / olive brand scale (Grit-style accent)
         brand: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
+          50: '#f3f8ea',
+          100: '#e3efcf',
+          200: '#cce3a8',
+          300: '#bfdd94',
+          400: '#b2d680',
+          500: '#83a94b',
+          600: '#4d7a1c',
+          700: '#3d6316',
+          neon: '#a6ff4d',
         },
         accent: {
           blue: '#3b82f6',
@@ -30,11 +34,12 @@ export default {
           amber: '#f59e0b',
           rose: '#f43f5e',
           purple: '#8b5cf6',
+          lime: '#b2d680',
         },
       },
       fontFamily: {
         sans: [
-          'Plus Jakarta Sans',
+          'Manrope',
           '-apple-system',
           'BlinkMacSystemFont',
           'Segoe UI',
@@ -44,7 +49,7 @@ export default {
           'sans-serif',
         ],
         mono: [
-          'IBM Plex Mono',
+          'JetBrains Mono',
           'ui-monospace',
           'SFMono-Regular',
           'Menlo',

@@ -66,40 +66,35 @@ const schemaData = [
 >
   <SchemaOrg data={schemaData} />
 
-  <article class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12" data-tool-slug={tool.slug}>
+  <article class="max-w-5xl mx-auto px-5 sm:px-8 py-8 sm:py-12 space-y-12" data-tool-slug={tool.slug}>
     {/* 1. Breadcrumbs */}
-    <nav class="flex items-center gap-2 text-xs text-dark-muted" aria-label="Breadcrumb">
+    <nav class="mono-label flex items-center gap-2" aria-label="Breadcrumb">
       <a href="/" class="hover:text-dark-text transition-colors">Home</a>
       <span>/</span>
       <a href={`/category/${tool.category}/`} class="hover:text-dark-text transition-colors">
         {category?.name || tool.category}
       </a>
       <span>/</span>
-      <span class="text-dark-text font-medium">{tool.name}</span>
+      <span style="color: var(--accent);">{tool.name}</span>
     </nav>
 
     {/* 2 & 3. Tool Header: Name, Badges, Short Description */}
-    <header class="space-y-3">
+    <header class="space-y-5">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-medium px-2.5 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
-          On-device privacy
-        </span>
-        <a
-          href={`/category/${tool.category}/`}
-          class="text-xs font-mono px-2.5 py-0.5 rounded bg-dark-raised text-dark-secondary border border-dark-border hover:border-brand-500/40 transition-colors"
-        >
+        <span class="chip chip-accent"><span class="dot"></span>On-device privacy</span>
+        <a href={`/category/${tool.category}/`} class="chip hover:text-[color:var(--accent)] transition-colors">
           {category?.name}
         </a>
-        <span class="text-xs font-mono text-dark-muted tabular-nums">
-          Max: {tool.maxFileSizeFormatted}
+        <span class="chip text-dark-muted tabular-nums">
+          Max {tool.maxFileSizeFormatted}
         </span>
       </div>
 
-      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-dark-text">
+      <h1 class="display-xl" style="font-size: clamp(2.25rem, 4.4vw, 3.25rem);">
         {tool.name}
       </h1>
 
-      <p class="text-sm sm:text-base text-dark-secondary max-w-3xl leading-relaxed">
+      <p class="lead max-w-3xl">
         {tool.description}
       </p>
     </header>
@@ -107,7 +102,7 @@ const schemaData = [
     {/* 4. Main Processing Interface (kept high above the fold) */}
     <section
       id="tool-workspace"
-      class="rounded-2xl border border-dark-border bg-dark-card shadow-sm dark:shadow-none overflow-hidden p-6 sm:p-8"
+      class="panel overflow-hidden p-6 sm:p-8"
     >
       <slot />
     </section>

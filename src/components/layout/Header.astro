@@ -2,60 +2,64 @@
 import ThemeToggle from '../common/ThemeToggle.astro';
 import SearchModal from '../search/SearchModal.astro';
 import { MAIN_NAV } from '../../data/navigation';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => href !== '/' && path.startsWith(href);
 ---
 
-<header class="sticky top-0 z-40 w-full backdrop-blur-md bg-dark-card/85 border-b border-dark-border">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-    {/* Brand Logo */}
-    <a href="/" class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white shadow-sm">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-        </svg>
-      </div>
-      <div class="flex items-baseline gap-1.5">
-        <span class="text-base font-semibold tracking-tight text-dark-text">FixLanka</span>
-        <span class="text-xs font-medium text-brand-600 dark:text-brand-400">Tools</span>
-      </div>
+<header class="sticky top-0 z-40 w-full px-3 sm:px-5 pt-3">
+  <div class="max-w-6xl mx-auto h-14 pl-5 pr-2 rounded-full flex items-center justify-between gap-4 bg-dark-card/80 backdrop-blur-xl border border-dark-border" style="box-shadow: var(--shadow-raised);">
+    {/* Brand */}
+    <a href="/" class="flex flex-col leading-none" aria-label="FixLanka Tools home">
+      <span class="text-[17px] font-semibold tracking-[0.06em] text-dark-text">
+        FIX<span style="color: var(--accent);">L</span>ANKA
+      </span>
+      <span class="mt-1 font-mono text-[8.5px] tracking-[0.18em] uppercase text-dark-muted">Tools that stay on device</span>
     </a>
 
-    {/* Desktop Navigation Links */}
-    <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-dark-secondary">
+    {/* Desktop nav */}
+    <nav class="hidden md:flex items-center gap-1" aria-label="Main">
       {MAIN_NAV.map((item) => (
         <a
           href={item.href}
-          class="hover:text-dark-text transition-colors"
+          aria-current={isActive(item.href) ? 'page' : undefined}
+          class:list={[
+            'px-3.5 py-2 rounded-full font-mono text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors',
+            isActive(item.href)
+              ? 'bg-dark-bg text-[color:var(--accent)] shadow-[var(--shadow-well-sm)]'
+              : 'text-dark-secondary hover:text-dark-text',
+          ]}
         >
           {item.label}
         </a>
       ))}
     </nav>
 
-    {/* Search & Actions */}
-    <div class="flex items-center gap-2.5">
+    {/* Actions */}
+    <div class="flex items-center gap-2">
       <SearchModal />
       <ThemeToggle />
-
-      {/* Mobile Menu Button */}
       <button
         id="mobile-menu-btn"
         type="button"
-        class="md:hidden p-2 rounded-lg border border-dark-border bg-dark-card text-dark-secondary hover:text-dark-text transition-colors"
+        class="md:hidden icon-btn"
         aria-label="Open mobile navigation"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </button>
     </div>
   </div>
 
-  {/* Mobile Dropdown Menu */}
-  <div id="mobile-menu" class="hidden md:hidden border-b border-dark-border bg-dark-card px-4 py-4 space-y-2">
+  {/* Mobile menu */}
+  <div id="mobile-menu" class="hidden md:hidden max-w-6xl mx-auto mt-2 panel p-2">
     {MAIN_NAV.map((item) => (
       <a
         href={item.href}
-        class="block py-2 text-sm font-medium text-dark-secondary hover:text-dark-text transition-colors"
+        class="block px-4 py-3 rounded-xl font-mono text-xs font-semibold tracking-[0.08em] uppercase text-dark-secondary hover:text-dark-text hover:bg-dark-raised/60 transition-colors"
       >
         {item.label}
       </a>
@@ -68,7 +72,8 @@ import { MAIN_NAV } from '../../data/navigation';
   const menu = document.getElementById('mobile-menu');
   if (btn && menu) {
     btn.addEventListener('click', () => {
-      menu.classList.toggle('hidden');
+      const open = menu.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', String(open));
     });
   }
 </script>

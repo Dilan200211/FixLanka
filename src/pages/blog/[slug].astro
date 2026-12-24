@@ -6,6 +6,7 @@ import {
   getRelatedArticles,
   type BlogEntry,
 } from '../../lib/blog/articles';
+import { renderMarkdown } from '../../lib/blog/markdown';
 
 export async function getStaticPaths() {
   const articles = await getPublishedArticles();
@@ -20,7 +21,20 @@ interface Props {
 }
 
 const { entry } = Astro.props;
-const { Content, headings } = await entry.render();
+let Content: any = null;
+let renderedHtml = '';
+let headings: { depth: number; slug: string; text: string }[] = [];
+
+if (entry.localEntry) {
+  const rendered = await entry.localEntry.render();
+  Content = rendered.Content;
+  headings = rendered.headings;
+} else {
+  const rendered = renderMarkdown(entry.body);
+  renderedHtml = rendered.html;
+  headings = rendered.headings;
+}
+
 const readingTimeMinutes = estimateReadingTimeMinutes(entry.body);
 const relatedArticles = await getRelatedArticles(entry, 3);
 ---
@@ -31,5 +45,5 @@ const relatedArticles = await getRelatedArticles(entry, 3);
   readingTimeMinutes={readingTimeMinutes}
   relatedArticles={relatedArticles}
 >
-  <Content />
+  {Content ? <Content /> : <Fragment set:html={renderedHtml} />}
 </BlogLayout>

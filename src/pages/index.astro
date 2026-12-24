@@ -1,14 +1,50 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ShowcaseToolCard from '../components/cards/ShowcaseToolCard.astro';
 import ToolCard from '../components/cards/ToolCard.astro';
 import CategoryCard from '../components/cards/CategoryCard.astro';
 import HeroSearch from '../components/search/HeroSearch.astro';
+import ToolIcon from '../components/common/ToolIcon.astro';
 import { CATEGORY_LIST } from '../data/categories';
-import { getAllTools, getToolsByCategory } from '../data/tools';
+import { getAllTools, getToolsByCategory, getToolBySlug } from '../data/tools';
 import { GLOBAL_FAQS } from '../data/faq';
+import type { ToolDefinition } from '../types/tool';
 
 const allTools = getAllTools();
+const toolCount = allTools.length;
+
+const heroSlugs = [
+  'image-compressor',
+  'pdf-merger',
+  'exif-privacy-cleaner',
+  'qr-code-generator',
+  'image-converter',
+  'video-to-gif',
+  'audio-extractor',
+  'password-generator',
+  'json-formatter',
+  'image-resizer',
+  'word-counter',
+  'ai-metadata-inspector',
+];
+const heroTools = heroSlugs
+  .map((slug) => getToolBySlug(slug))
+  .filter((t): t is ToolDefinition => Boolean(t));
+
+const valueProps = [
+  { icon: 'HardDrive', title: 'Nothing uploaded', body: 'Your files are processed in your browser. They never touch a server.' },
+  { icon: 'BadgeCheck', title: 'Free, for good', body: 'No sign-up, no paywall, no watermark, no "pro" tier holding features back.' },
+  { icon: 'Code2', title: 'Open source', body: 'Every line of code is public on GitHub. Look inside, check our claims.' },
+  { icon: 'MonitorSmartphone', title: 'Works everywhere', body: 'Phone, tablet or laptop — any modern browser, no install needed.' },
+];
+
+const steps = [
+  { n: '01', title: 'Pick a tool', body: 'Search or browse by category to find the job you need done.' },
+  { n: '02', title: 'Drop your file', body: 'Drag it in or tap to choose. It stays on your device the whole time.' },
+  { n: '03', title: 'Processed locally', body: 'Your browser does the work in seconds — no upload queue, no waiting.' },
+  { n: '04', title: 'Download & go', body: 'Save the result straight away. Close the tab and nothing is left behind.' },
+];
+
+const lastUpdated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 ---
 
 <BaseLayout
@@ -17,372 +53,291 @@ const allTools = getAllTools();
   canonicalUrl="https://fixlanka.com/"
   includeWebsiteSchema={true}
 >
-  {/* 1. Modern SaaS Hero Section */}
-  <section class="border-b border-dark-border pt-12 pb-16 sm:pt-16 sm:pb-24">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        
-        {/* Left Column: Everyday Value Proposition & Hero Search */}
-        <div class="lg:col-span-7 space-y-6">
-          <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-brand-500/10 border border-brand-500/20 text-xs font-medium text-brand-700 dark:text-brand-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
-              <span>On-device privacy • Zero file uploads</span>
-            </span>
-          </div>
+  {/* ───────────── Hero ───────────── */}
+  <section class="container-x pt-10 sm:pt-14 pb-14 sm:pb-20">
+    <div class="space-y-2 mb-10">
+      <p class="mono-label">
+        <a href="/" class="hover:text-dark-text">Home</a>
+        <span class="mx-2">/</span>
+        <a href="/tools/" class="hover:text-dark-text">Tools</a>
+        <span class="mx-2">/</span>
+        <span style="color: var(--accent);">Free toolkit</span>
+      </p>
+      <p class="mono-label">Last updated {lastUpdated}</p>
+    </div>
 
-          <div class="space-y-4">
-            <h1 class="text-4xl sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-dark-text leading-[1.08]">
-              Free, private tools for your everyday files
-            </h1>
-            <p class="text-base sm:text-lg text-dark-secondary max-w-xl leading-relaxed">
-              Shrink photos for WhatsApp and email, combine PDFs, remove hidden location data from pictures, and make QR codes. Everything runs right on your phone or computer with no sign-up required.
-            </p>
-          </div>
-
-          {/* Interactive SaaS Search Bar */}
-          <div class="pt-2">
-            <HeroSearch />
-            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-dark-muted">
-              <span class="text-dark-secondary font-medium">Popular:</span>
-              <a href="/tools/image-compressor/" class="hover:text-brand-600 dark:hover:text-brand-400 underline underline-offset-2 transition-colors">compress photo</a>
-              <span>•</span>
-              <a href="/tools/pdf-merger/" class="hover:text-brand-600 dark:hover:text-brand-400 underline underline-offset-2 transition-colors">combine pdf</a>
-              <span>•</span>
-              <a href="/tools/exif-privacy-cleaner/" class="hover:text-brand-600 dark:hover:text-brand-400 underline underline-offset-2 transition-colors">remove photo location</a>
-              <span>•</span>
-              <a href="/tools/qr-code-generator/" class="hover:text-brand-600 dark:hover:text-brand-400 underline underline-offset-2 transition-colors">qr code</a>
-            </div>
-          </div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+      <div class="lg:col-span-7 space-y-7">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="chip">
+            <svg class="w-3.5 h-3.5 text-dark-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /></svg>
+            FixLanka Tools
+          </span>
+          <span class="chip chip-accent"><span class="dot"></span>{toolCount} browser tools</span>
         </div>
 
-        {/* Right Column: Modern SaaS Product Preview Card */}
-        <div class="lg:col-span-5">
-          <div class="rounded-2xl border border-dark-border bg-dark-card shadow-lg dark:shadow-2xl overflow-hidden">
-            {/* Window Header */}
-            <div class="px-5 py-3.5 bg-dark-bg border-b border-dark-border flex items-center justify-between text-xs">
-              <span class="font-semibold text-dark-text">Photo Optimizer & Privacy</span>
-              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                On-device
-              </span>
-            </div>
+        <h1 class="display-xl">
+          Stop uploading your files.<br class="hidden sm:block" />
+          <span class="text-dark-secondary"> Fix them right here.</span>
+        </h1>
 
-            {/* Product Moment Body */}
-            <div class="p-5 space-y-4">
-              {/* Sample File Processing Result */}
-              <div class="p-4 rounded-xl bg-dark-surface border border-dark-border space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-700 dark:text-brand-400 flex-shrink-0">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <rect x="3" y="3" width="18" height="18" rx="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <path d="M21 15l-5-5L5 21" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-sm font-medium text-dark-text truncate">Family_Vacation_Photo.jpg</div>
-                      <div class="text-xs font-mono text-dark-muted tabular-nums">4.8 MB → 620 KB</div>
-                    </div>
-                  </div>
-                  <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-brand-500/10 text-brand-700 dark:text-brand-400 flex-shrink-0 tabular-nums">
-                    -87%
-                  </span>
-                </div>
+        <p class="lead max-w-xl">
+          Free, private tools for your everyday files. Shrink photos for WhatsApp and email, combine PDFs, strip hidden location data and make QR codes — all on your own phone or computer.
+        </p>
 
-                {/* Progress Bar */}
-                <div class="w-full h-1.5 rounded-full bg-dark-raised overflow-hidden">
-                  <div class="h-full w-[87%] rounded-full bg-brand-600"></div>
-                </div>
-              </div>
-
-              {/* Verification Checklist */}
-              <div class="space-y-2.5 text-xs">
-                <div class="flex items-center justify-between py-1.5 px-3 rounded-lg bg-dark-surface border border-dark-border">
-                  <span class="text-dark-secondary">Hidden GPS location</span>
-                  <span class="font-medium text-emerald-700 dark:text-emerald-400">Removed</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 px-3 rounded-lg bg-dark-surface border border-dark-border">
-                  <span class="text-dark-secondary">Device & camera info</span>
-                  <span class="font-medium text-emerald-700 dark:text-emerald-400">Cleared</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 px-3 rounded-lg bg-dark-surface border border-dark-border">
-                  <span class="text-dark-secondary">Sent to external servers</span>
-                  <span class="font-mono font-medium text-dark-text tabular-nums">0 B</span>
-                </div>
-              </div>
-
-              {/* Footer Status */}
-              <div class="pt-1 flex items-center justify-between text-xs text-dark-muted">
-                <span>Runs directly in your browser</span>
-                <span class="font-medium text-brand-600 dark:text-brand-400">Ready in 0.2s</span>
-              </div>
-            </div>
-          </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#all-tools" class="btn btn-primary">Browse all {toolCount} tools</a>
+          <a href="#categories" class="btn btn-ghost">See categories</a>
         </div>
 
+        <ul class="flex flex-wrap gap-x-6 gap-y-2">
+          {['No uploads', 'No sign-up', '100% free', 'Open source'].map((item) => (
+            <li class="mono-label flex items-center gap-2">
+              <svg class="w-3.5 h-3.5" style="color: var(--accent);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              {item}
+            </li>
+          ))}
+        </ul>
+
+        <div class="pt-2">
+          <HeroSearch />
+        </div>
+      </div>
+
+      {/* Tool tile grid */}
+      <div class="lg:col-span-5">
+        <div class="panel p-3 sm:p-4">
+          <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
+            {heroTools.map((tool) => (
+              <a
+                href={`/tools/${tool.slug}/`}
+                class="group tile aspect-square flex items-center justify-center text-dark-text hover:text-[color:var(--accent)] hover:-translate-y-0.5 transition duration-300"
+                title={tool.name}
+                aria-label={tool.name}
+              >
+                <ToolIcon name={tool.icon} class="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={1.4} />
+              </a>
+            ))}
+          </div>
+        </div>
+        <p class="mono-label text-center mt-4">
+          {heroTools.length} of {toolCount} tools ·
+          <a href="#all-tools" class="font-semibold hover:underline underline-offset-4" style="color: var(--accent);">See them all</a>
+        </p>
       </div>
     </div>
   </section>
 
-  {/* 2. Metrics Strip */}
-  <section class="border-b border-dark-border bg-dark-card/60">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-        <div class="p-4 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none flex items-center gap-3.5">
-          <div class="w-9 h-9 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 flex-shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-            </svg>
+  {/* ───────────── Value props ───────────── */}
+  <section class="container-x">
+    <hr class="rule mb-14" />
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {valueProps.map((v) => (
+        <div class="panel p-5 space-y-3">
+          <div class="well w-9 h-9 rounded-xl flex items-center justify-center" style="color: var(--accent);">
+            <ToolIcon name={v.icon} class="w-4 h-4" strokeWidth={2} />
           </div>
-          <div>
-            <div class="text-base font-semibold text-dark-text tabular-nums">20+ Free Tools</div>
-            <div class="text-xs text-dark-secondary">Photos, PDFs, and files</div>
-          </div>
+          <h3 class="text-[15px] font-semibold text-dark-text">{v.title}</h3>
+          <p class="text-[13px] leading-relaxed text-dark-secondary">{v.body}</p>
         </div>
-
-        <div class="p-4 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none flex items-center gap-3.5">
-          <div class="w-9 h-9 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 flex-shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-semibold text-dark-text tabular-nums">0 B Uploaded</div>
-            <div class="text-xs text-dark-secondary">Files stay on your device</div>
-          </div>
-        </div>
-
-        <div class="p-4 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none flex items-center gap-3.5">
-          <div class="w-9 h-9 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 flex-shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-semibold text-dark-text tabular-nums">{CATEGORY_LIST.length} Categories</div>
-            <div class="text-xs text-dark-secondary">Easy to find and use</div>
-          </div>
-        </div>
-
-        <div class="p-4 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none flex items-center gap-3.5">
-          <div class="w-9 h-9 rounded-lg bg-brand-500/10 border border-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 flex-shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-semibold text-dark-text">100% Free</div>
-            <div class="text-xs text-dark-secondary">No sign-up or limits</div>
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   </section>
 
-  {/* 3. Popular Everyday Tools Grid (2x5 Showcase) */}
-  <section id="popular" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-    <div class="flex items-end justify-between">
+  {/* ───────────── Categories ───────────── */}
+  <section id="categories" class="container-x scroll-mt-24">
+    <hr class="rule my-14 sm:my-16" />
+    <p class="eyebrow">The upload habit, replaced</p>
+    <h2 class="display-lg mt-4 max-w-3xl">Everything you'd upload to a stranger's server has a FixLanka tool that stays home.</h2>
+    <p class="lead mt-4 max-w-4xl">
+      Online compressors, PDF mergers, converters and metadata viewers usually want your file on their servers first. FixLanka flips that: the tool comes to your file, does the job in your browser, and leaves nothing behind.
+    </p>
+    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {CATEGORY_LIST.map((cat) => (
+        <CategoryCard category={cat} toolCount={getToolsByCategory(cat.id, true).length} />
+      ))}
+    </div>
+  </section>
+
+  {/* ───────────── All tools ───────────── */}
+  <section id="all-tools" class="container-x scroll-mt-24">
+    <hr class="rule my-14 sm:my-16" />
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight text-dark-text">Popular tools</h2>
-        <p class="text-xs text-dark-secondary mt-1">Simple, fast utilities ready to use right in your browser</p>
+        <p class="eyebrow">The tools</p>
+        <h2 class="display-lg mt-4">{toolCount} tools. Free. Private. Yours.</h2>
+        <p class="lead mt-4 max-w-xl">
+          Every tile tells you what the tool does and what it works with. Open one and it's ready — no account, no upload.
+        </p>
       </div>
-      <a
-        href="#all-tools"
-        class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1"
-      >
-        <span>View all 20 tools</span>
-        <span>→</span>
-      </a>
+      <label class="relative block w-full lg:w-72">
+        <span class="sr-only">Filter tools</span>
+        <input
+          id="tool-filter"
+          type="search"
+          placeholder="Search: photo, pdf, qr…"
+          autocomplete="off"
+          class="well w-full rounded-xl px-4 py-3 font-mono text-xs text-dark-text placeholder-dark-muted focus:outline-none"
+        />
+      </label>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-      <ShowcaseToolCard
-        title="Photo Compressor"
-        description="Shrink photos for email"
-        href="/tools/image-compressor/"
-        iconType="compress"
-        tag="Popular"
-      />
-      <ShowcaseToolCard
-        title="PDF Merger"
-        description="Combine PDF documents"
-        href="/tools/pdf-merger/"
-        iconType="pdf"
-        tag="Popular"
-      />
-      <ShowcaseToolCard
-        title="Photo Privacy"
-        description="Remove GPS & phone info"
-        href="/tools/exif-privacy-cleaner/"
-        iconType="shield"
-        tag="Private"
-      />
-      <ShowcaseToolCard
-        title="QR Code Maker"
-        description="Create codes for links & WiFi"
-        href="/tools/qr-code-generator/"
-        iconType="qr"
-      />
-      <ShowcaseToolCard
-        title="Format Converter"
-        description="Change JPG, PNG, and WebP"
-        href="/tools/image-converter/"
-        iconType="convert"
-      />
-      <ShowcaseToolCard
-        title="Word Counter"
-        description="Count words & reading time"
-        href="/tools/word-counter/"
-        iconType="counter"
-      />
-      <ShowcaseToolCard
-        title="Video to GIF"
-        description="Turn video into animated GIF"
-        href="/tools/video-to-gif/"
-        iconType="film"
-      />
-      <ShowcaseToolCard
-        title="Audio Extractor"
-        description="Save sound from video clips"
-        href="/tools/audio-extractor/"
-        iconType="audio"
-      />
-      <ShowcaseToolCard
-        title="Password Maker"
-        description="Generate strong passwords"
-        href="/tools/password-generator/"
-        iconType="key"
-      />
-      <ShowcaseToolCard
-        title="AI Photo Checker"
-        description="Check if an image has AI tags"
-        href="/tools/ai-metadata-inspector/"
-        iconType="cpu"
-      />
+    <div class="mt-8 overflow-x-auto -mx-1 px-1 pb-1">
+      <div class="seg" role="tablist" aria-label="Filter by category">
+        <button type="button" role="tab" aria-selected="true" data-filter="all">All</button>
+        {CATEGORY_LIST.map((cat) => (
+          <button type="button" role="tab" aria-selected="false" data-filter={cat.id}>
+            {cat.name.replace(' Tools', '').replace(' & Privacy', '')}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div id="tool-grid" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {allTools.map((tool) => <ToolCard tool={tool} />)}
+    </div>
+    <p id="tool-empty" class="hidden mt-10 text-center mono-label">No tools match that search. Try “photo”, “pdf” or “qr”.</p>
+  </section>
+
+  {/* ───────────── How it works ───────────── */}
+  <section class="container-x">
+    <hr class="rule my-14 sm:my-16" />
+    <p class="eyebrow">How it works</p>
+    <h2 class="display-lg mt-4">Four steps. Zero uploads.</h2>
+    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {steps.map((s) => (
+        <div class="panel p-5">
+          <div class="flex items-start gap-3">
+            <span class="font-mono text-[11px] font-semibold mt-0.5" style="color: var(--accent);">{s.n}</span>
+            <div class="space-y-1.5">
+              <h3 class="text-[15px] font-semibold text-dark-text">{s.title}</h3>
+              <p class="text-[13px] leading-relaxed text-dark-secondary">{s.body}</p>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   </section>
 
-  {/* 4. Complete Tool Directory */}
-  <section id="all-tools" class="py-16 bg-dark-bg border-y border-dark-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      <div>
-        <h2 class="text-2xl font-semibold tracking-tight text-dark-text">All 20 free tools</h2>
-        <p class="text-xs text-dark-secondary mt-1">Every tool runs on your device with complete privacy</p>
+  {/* ───────────── Privacy + "price" card ───────────── */}
+  <section class="container-x">
+    <hr class="rule my-14 sm:my-16" />
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7">
+        <p class="eyebrow">Privacy by design</p>
+        <h2 class="display-lg mt-4">Your files. Your device. Your rules.</h2>
+        <p class="lead mt-4">
+          No accounts. No upload limits based on a plan. No feature held back for a higher tier. FixLanka is built for people who just want the job done — on their own device, without handing their photos and documents to someone else.
+        </p>
+        <ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-sm text-dark-secondary">
+          {['Files never leave your browser', 'GPS & camera data stripped on request', 'No account or email needed', 'Fast — no upload queue'].map((item) => (
+            <li class="flex items-center gap-2.5">
+              <svg class="w-3.5 h-3.5 flex-shrink-0" style="color: var(--accent);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              {item}
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {allTools.map((tool) => (
-          <ToolCard tool={tool} />
+      <div class="lg:col-span-5">
+        <div class="panel p-6 sm:p-7" style="border-color: rgb(var(--accent-soft-rgb) / 0.35); background-image: radial-gradient(80% 60% at 100% 0%, rgb(var(--accent-soft-rgb) / 0.08), transparent 70%), var(--card-grad);">
+          <div class="flex items-center justify-between">
+            <span class="chip chip-accent">Always free</span>
+            <span class="mono-label">0 B uploaded</span>
+          </div>
+          <div class="mt-5 flex items-baseline gap-3">
+            <span class="text-5xl font-semibold tracking-tight text-dark-text">$0</span>
+            <span class="mono-label">Forever</span>
+          </div>
+          <p class="mt-3 text-[15px] text-dark-secondary leading-relaxed">
+            All {toolCount} tools. Photos, PDFs, video, text and security. No account. No catch.
+          </p>
+          <ul class="mt-5 space-y-2.5 text-sm text-dark-secondary">
+            {['No subscription, ever', 'No watermarks or file caps by tier', 'Full source code on GitHub', 'Works on phone, tablet & desktop'].map((item) => (
+              <li class="flex items-center gap-2.5">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" style="color: var(--accent);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="#all-tools" class="btn btn-primary">Start using tools</a>
+            <a href="https://github.com/Dilan200211/FixLanka" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">View source</a>
+          </div>
+          <p class="mono-label mt-6">Built in Sri Lanka for the world</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* ───────────── FAQ ───────────── */}
+  <section class="container-x">
+    <hr class="rule my-14 sm:my-16" />
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+      <div class="lg:col-span-4">
+        <p class="eyebrow">Questions</p>
+        <h2 class="display-lg mt-4">Before you start.</h2>
+        <p class="text-sm text-dark-secondary mt-4 leading-relaxed">
+          Anything else? <a href="/contact/" class="hover:underline underline-offset-4" style="color: var(--accent);">Get in touch</a> and a real person will answer.
+        </p>
+      </div>
+      <div class="lg:col-span-8 space-y-3">
+        {GLOBAL_FAQS.map((faq) => (
+          <details class="faq-item panel group">
+            <summary class="flex items-center justify-between gap-4 cursor-pointer px-5 py-4 text-[15px] font-semibold text-dark-text">
+              <span>{faq.question}</span>
+              <svg class="faq-plus w-4 h-4 flex-shrink-0 text-dark-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
+            </summary>
+            <p class="px-5 pb-5 -mt-1 text-sm text-dark-secondary leading-relaxed">{faq.answer}</p>
+          </details>
         ))}
       </div>
     </div>
   </section>
 
-  {/* 5. Browse Categories */}
-  <section id="categories" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-    <div>
-      <h2 class="text-2xl font-semibold tracking-tight text-dark-text">Browse by category</h2>
-      <p class="text-xs text-dark-secondary mt-1">Find the right tool for whatever you need to do</p>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {CATEGORY_LIST.map((cat) => (
-        <CategoryCard
-          category={cat}
-          toolCount={getToolsByCategory(cat.id, true).length}
-        />
-      ))}
-    </div>
-  </section>
-
-  {/* 6. Trust Pillars & Support Bar */}
-  <section class="py-12 bg-dark-bg border-t border-dark-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        
-        <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div class="space-y-1">
-            <div class="flex items-center gap-1.5 text-dark-text font-semibold">
-              <svg class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              <span>Safe & Private</span>
-            </div>
-            <p class="text-dark-muted">Your files stay on your phone or laptop</p>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex items-center gap-1.5 text-dark-text font-semibold">
-              <svg class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
-              <span>Instant Speed</span>
-            </div>
-            <p class="text-dark-muted">No waiting for slow uploads</p>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex items-center gap-1.5 text-dark-text font-semibold">
-              <svg class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 8v8M8 12h8" />
-              </svg>
-              <span>100% Free</span>
-            </div>
-            <p class="text-dark-muted">No subscriptions or sign-ups</p>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex items-center gap-1.5 text-dark-text font-semibold">
-              <svg class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M2 12h20" />
-              </svg>
-              <span>Works Everywhere</span>
-            </div>
-            <p class="text-dark-muted">Any phone, tablet, or computer</p>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 p-4 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none flex items-center justify-between gap-4">
-          <div class="min-w-0">
-            <div class="text-sm font-semibold text-dark-text">Built in Sri Lanka for the World</div>
-            <p class="text-xs text-dark-secondary mt-0.5">Free, open-access tools for everyone</p>
-          </div>
-          <a
-            href="https://github.com/Dilan200211/FixLanka"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="px-3.5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors flex items-center gap-1.5 flex-shrink-0"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-            </svg>
-            <span>GitHub</span>
-          </a>
-        </div>
-
+  {/* ───────────── CTA band ───────────── */}
+  <section class="container-x mt-16 sm:mt-20">
+    <div class="panel relative overflow-hidden px-6 sm:px-12 py-12 sm:py-14 text-center" style="background-image: radial-gradient(70% 90% at 50% 0%, rgb(var(--accent-soft-rgb) / 0.12), transparent 70%), var(--card-grad);">
+      <p class="eyebrow">Ready when you are</p>
+      <h2 class="display-lg mt-4 max-w-2xl mx-auto">Fix your next file in seconds — without letting it go.</h2>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href="/tools/image-compressor/" class="btn btn-primary">Compress a photo</a>
+        <a href="/tools/pdf-merger/" class="btn btn-ghost">Merge PDFs</a>
       </div>
     </div>
   </section>
-
-  {/* 7. FAQ Section */}
-  <section class="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-    <div class="text-center space-y-2">
-      <h2 class="text-2xl font-semibold text-dark-text tracking-tight">Frequently asked questions</h2>
-      <p class="text-xs text-dark-secondary">Everything you need to know about using FixLanka Tools</p>
-    </div>
-
-    <div class="space-y-3">
-      {GLOBAL_FAQS.map((faq) => (
-        <div class="p-5 rounded-xl bg-dark-card border border-dark-border shadow-sm dark:shadow-none space-y-2">
-          <h3 class="text-sm font-semibold text-dark-text">{faq.question}</h3>
-          <p class="text-xs text-dark-secondary leading-relaxed">{faq.answer}</p>
-        </div>
-      ))}
-    </div>
-  </section>
 </BaseLayout>
+
+<script>
+  const grid = document.getElementById('tool-grid');
+  const input = document.getElementById('tool-filter') as HTMLInputElement | null;
+  const empty = document.getElementById('tool-empty');
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+
+  if (grid && input && empty) {
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-tool-card]'));
+    let active = 'all';
+
+    const apply = () => {
+      const q = input.value.toLowerCase().trim();
+      let shown = 0;
+      for (const card of cards) {
+        const okCat = active === 'all' || card.dataset.category === active;
+        const okText = !q || (card.dataset.search ?? '').includes(q);
+        const show = okCat && okText;
+        card.classList.toggle('hidden', !show);
+        if (show) shown++;
+      }
+      empty.classList.toggle('hidden', shown > 0);
+    };
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        active = tab.dataset.filter ?? 'all';
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        apply();
+      });
+    });
+    input.addEventListener('input', apply);
+  }
+</script>

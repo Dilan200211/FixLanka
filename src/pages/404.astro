@@ -33,4 +33,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </a>
     </div>
   </section>
+
+  {/* Redirect newly published Supabase blog slugs before next static rebuild */}
+  <script is:inline>
+    (function () {
+      var m = window.location.pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+      if (m && m[1] !== 'category' && m[1] !== 'view') {
+        window.location.replace('/blog/view/?slug=' + encodeURIComponent(m[1]));
+      }
+    })();
+  </script>
 </BaseLayout>
