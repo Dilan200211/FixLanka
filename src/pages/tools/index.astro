@@ -13,7 +13,7 @@ const schemaData = [
     name: 'All Online Tools — FixLanka Tools',
     url: 'https://fixlanka.com/tools/',
     description:
-      'Browse all 20 free, browser-based utilities on FixLanka Tools for image optimization, PDF editing, metadata cleaning, text analysis, and developer tasks.',
+      `Browse all ${allTools.length} free, browser-based utilities on FixLanka Tools for image optimization, PDF editing, metadata cleaning, text analysis, and developer tasks.`,
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: allTools.length,
@@ -36,8 +36,8 @@ const schemaData = [
 ---
 
 <BaseLayout
-  title="All 20 Free Online Tools | FixLanka Tools"
-  description="Browse all 20 free, client-side online tools for compressing images, merging PDFs, scrubbing EXIF GPS tags, formatting JSON, and generating QR codes."
+  title={`All ${allTools.length} Free Online Tools | FixLanka Tools`}
+  description={`Browse all ${allTools.length} free, client-side online tools for compressing images, converting images to PDF, decoding JWTs, scrubbing EXIF GPS tags, and more.`}
   canonicalUrl="https://fixlanka.com/tools/"
 >
   <SchemaOrg data={schemaData} />

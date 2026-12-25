@@ -10,9 +10,9 @@ import {
 import { CATEGORY_LIST } from '../../src/data/categories';
 
 describe('Tool Registry', () => {
-  it('contains exactly 20 initial working tools', () => {
+  it('contains all 26 working tools', () => {
     const tools = getAllTools();
-    expect(tools.length).toBe(20);
+    expect(tools.length).toBe(26);
   });
 
   it('contains all 6 canonical categories without empty categories', () => {

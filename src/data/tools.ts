@@ -1361,6 +1361,446 @@ export const TOOLS: ToolDefinition[] = [
     ],
     privacyNotice: 'Your text is never sent over any network or stored on any server.',
   },
+  // 21. Images to PDF Converter
+  {
+    id: 'images-to-pdf',
+    slug: 'images-to-pdf',
+    name: 'Images to PDF Converter',
+    category: 'file-tools',
+    secondaryCategories: ['image-tools', 'converter-tools'],
+    description:
+      'Combine JPG, PNG, and WebP photos into a single PDF document with custom page sizes (A4, US Letter, or Fit Image) and margins directly in your browser.',
+    shortDescription: 'Convert JPG, PNG, and WebP photos into one PDF locally with zero uploads.',
+    icon: 'FileImage',
+    keywords: [
+      'jpg to pdf',
+      'images to pdf',
+      'png to pdf',
+      'convert photo to pdf',
+      'combine images into pdf',
+      'free jpg to pdf without uploading',
+    ],
+    primaryKeyword: 'Images to PDF Converter',
+    secondaryKeywords: ['jpg to pdf online', 'png to pdf converter', 'combine photos to pdf'],
+    longTailKeywords: [
+      'convert jpg and png photos to pdf without uploading',
+      'combine multiple images into one a4 pdf offline',
+    ],
+    questionKeywords: [
+      'how do I convert photos to pdf without uploading them',
+      'is it safe to convert id photos to pdf online',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    supportedOutputTypes: ['application/pdf'],
+    maxFileSize: 30 * 1024 * 1024,
+    maxFileSizeFormatted: '30 MB per image',
+    acceptsMultipleFiles: true,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: true,
+    relatedTools: ['pdf-merger', 'pdf-compressor', 'image-compressor'],
+    relatedArticles: ['how-to-reduce-pdf-file-size', 'how-to-compress-images-without-losing-quality'],
+    seoTitle: 'Images to PDF Converter (JPG/PNG) | FixLanka Tools',
+    seoDescription:
+      'Convert JPG, PNG, and WebP images into a single A4, US Letter, or fit-to-image PDF locally in your browser. 100% private with zero server uploads.',
+    instructions: [
+      'Drop one or more JPG, PNG, or WebP images into the dropzone.',
+      'Reorder images using the up/down arrows and choose A4, US Letter, or Fit Image.',
+      'Click Convert to PDF and download your finished document immediately.',
+    ],
+    featuresList: [
+      'Supports JPG, PNG, and WebP photos with automatic orientation fitting',
+      'Choose A4, US Letter, or exact Fit-to-Image page sizing with custom margins',
+      'Reorder pages visually before generating the PDF',
+      '100% client-side pdf-lib processing — safe for IDs, receipts, and contracts',
+    ],
+    examples: [
+      {
+        title: 'Scan receipts into one expense PDF',
+        input: '5 phone photos (JPG)',
+        output: 'Single ordered A4 PDF ready for email or accounting.',
+      },
+      {
+        title: 'Combine ID front & back privately',
+        input: '2 PNG photos',
+        output: 'Merged PDF created in browser memory without leaving your device.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Are my photos uploaded when converting images to PDF?',
+        answer:
+          'No. Images are embedded into a PDF directly inside your browser using pdf-lib, so sensitive documents like IDs and receipts never leave your device.',
+      },
+      {
+        question: 'Can I mix JPG, PNG, and WebP images in one PDF?',
+        answer:
+          'Yes. You can add any combination of JPG, PNG, and WebP images and reorder them before generating a single PDF.',
+      },
+    ],
+    privacyNotice: 'All image-to-PDF conversion happens locally in browser memory with zero uploads.',
+  },
+  // 22. JWT Decoder & Inspector
+  {
+    id: 'jwt-decoder',
+    slug: 'jwt-decoder',
+    name: 'JWT Decoder & Inspector',
+    category: 'developer-tools',
+    secondaryCategories: ['security-tools'],
+    description:
+      'Decode JSON Web Tokens (JWT) locally in your browser to inspect header fields, payload claims, and expiration timestamps without sending auth tokens over the network.',
+    shortDescription: 'Decode JWT headers, payload claims, and expiration locally in your browser.',
+    icon: 'KeyRound',
+    keywords: [
+      'jwt decoder',
+      'decode jwt online',
+      'jwt parser',
+      'jwt inspector',
+      'inspect jwt token locally',
+      'json web token decoder',
+    ],
+    primaryKeyword: 'JWT Decoder & Inspector',
+    secondaryKeywords: ['decode jwt online', 'jwt payload viewer', 'check jwt expiration'],
+    longTailKeywords: [
+      'decode json web token locally without sending to server',
+      'check jwt exp and iat timestamp in human readable date',
+    ],
+    questionKeywords: [
+      'is it safe to paste a jwt into an online decoder',
+      'how do I check if a jwt token is expired',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['text/plain'],
+    supportedOutputTypes: ['application/json'],
+    maxFileSize: 0,
+    maxFileSizeFormatted: 'Text input',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: true,
+    relatedTools: ['base64-encoder-decoder', 'json-formatter', 'hash-generator'],
+    relatedArticles: ['base64-encoding-explained', 'how-to-format-and-validate-json-online'],
+    seoTitle: 'JWT Decoder & Inspector — Offline | FixLanka Tools',
+    seoDescription:
+      'Decode JSON Web Token (JWT) headers, payload claims, and exp/iat timestamps locally in your browser. Zero server requests so auth tokens stay private.',
+    instructions: [
+      'Paste any JWT string (with or without a "Bearer " prefix) into the input box.',
+      'Inspect the decoded Header JSON, Payload claims, algorithm, and active/expired badge.',
+      'Use one-click Copy buttons to copy the formatted Header or Payload JSON.',
+    ],
+    featuresList: [
+      'Full UTF-8 Base64URL decoding for Header and Payload segments',
+      'Automatic human-readable conversion for exp and iat Unix timestamps',
+      'Instant Active vs Expired status indicator',
+      'Zero network calls — safe for staging and production auth tokens',
+    ],
+    examples: [
+      {
+        title: 'Debug an expired API access token',
+        input: 'Bearer eyJhbGciOiJIUzI1NiIs…',
+        output: 'Highlights "Expired" badge with exact local exp date and decoded claims.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Does this JWT decoder send my token to a server?',
+        answer:
+          'Never. Decoding happens entirely inside your browser using JavaScript Base64URL decoding and TextDecoder.',
+      },
+      {
+        question: 'Does decoding a JWT verify its cryptographic signature?',
+        answer:
+          'No. Decoding inspects the Base64URL header and payload. Signature verification requires the server signing secret or public key.',
+      },
+    ],
+    privacyNotice: 'JWT strings are decoded strictly in browser memory and never leave your tab.',
+  },
+  // 23. SHA-256 & File Hash Generator
+  {
+    id: 'hash-generator',
+    slug: 'hash-generator',
+    name: 'SHA-256 & File Hash Generator',
+    category: 'security-tools',
+    secondaryCategories: ['developer-tools'],
+    description:
+      'Generate SHA-256, SHA-512, SHA-384, and SHA-1 cryptographic hashes for text or local files using the browser Web Crypto API, and verify download checksums instantly.',
+    shortDescription: 'Generate SHA-256, SHA-512, and file checksums locally with Web Crypto API.',
+    icon: 'Hash',
+    keywords: [
+      'sha256 hash generator',
+      'file checksum verifier',
+      'sha512 hash online',
+      'sha256 file hash',
+      'verify checksum online',
+      'web crypto hash generator',
+    ],
+    primaryKeyword: 'SHA-256 & File Hash Generator',
+    secondaryKeywords: ['sha256 generator online', 'file hash checker', 'sha512 checksum tool'],
+    longTailKeywords: [
+      'compute sha256 checksum of local file without uploading',
+      'compare expected sha256 hash against downloaded file in browser',
+    ],
+    questionKeywords: [
+      'how do I verify a file sha256 checksum without installing software',
+      'what is the difference between sha256 and sha512',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['text/plain', '*/*'],
+    supportedOutputTypes: ['text/plain'],
+    maxFileSize: 200 * 1024 * 1024,
+    maxFileSizeFormatted: '200 MB',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: false,
+    relatedTools: ['password-generator', 'base64-encoder-decoder', 'jwt-decoder'],
+    relatedArticles: ['what-makes-a-password-secure'],
+    seoTitle: 'SHA-256 & File Hash Generator | FixLanka Tools',
+    seoDescription:
+      'Generate SHA-256, SHA-512, SHA-384, and SHA-1 hashes for text or local files in your browser. Verify file checksums with zero uploads.',
+    instructions: [
+      'Choose Text Input or File Checksum mode.',
+      'Type text or drop any local file to compute SHA-256, SHA-512, SHA-384, and SHA-1 digests.',
+      'Optionally paste an expected checksum into the verifier box to confirm an exact match.',
+    ],
+    featuresList: [
+      'Hardware-accelerated Web Crypto API (crypto.subtle.digest)',
+      'Computes SHA-256, SHA-512, SHA-384, and SHA-1 simultaneously',
+      'Built-in checksum verifier with instant match/mismatch indicator',
+      'Uppercase/lowercase hex toggle and one-click copy',
+    ],
+    examples: [
+      {
+        title: 'Verify a downloaded installer ISO or ZIP',
+        input: 'Drop local file + paste vendor SHA-256 string',
+        output: 'Displays green "Exact match (SHA-256)" confirmation locally.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Are large files uploaded to compute their SHA-256 hash?',
+        answer:
+          'No. Files are read directly into browser memory and hashed using your device via the Web Crypto API.',
+      },
+    ],
+    privacyNotice: 'All text and file hashing runs locally via window.crypto.subtle with zero network transmission.',
+  },
+  // 24. Text Case Converter
+  {
+    id: 'case-converter',
+    slug: 'case-converter',
+    name: 'Text Case Converter',
+    category: 'text-tools',
+    secondaryCategories: ['developer-tools'],
+    description:
+      'Convert text instantly between UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, and CONSTANT_CASE with extra-space cleanup.',
+    shortDescription: 'Convert text to Title Case, UPPERCASE, camelCase, snake_case, and more.',
+    icon: 'CaseSensitive',
+    keywords: [
+      'case converter',
+      'title case converter',
+      'uppercase to lowercase',
+      'camelcase converter',
+      'snake case converter',
+      'kebab case converter',
+    ],
+    primaryKeyword: 'Text Case Converter',
+    secondaryKeywords: ['convert uppercase to lowercase', 'title case generator', 'text formatter'],
+    longTailKeywords: [
+      'convert text to camelCase snake_case and kebab-case online',
+      'clean extra spaces and format headings into title case',
+    ],
+    questionKeywords: [
+      'how do I convert accidental caps lock text to sentence case',
+      'what is the difference between camelCase and snake_case',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['text/plain'],
+    supportedOutputTypes: ['text/plain'],
+    maxFileSize: 0,
+    maxFileSizeFormatted: 'Text input',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: false,
+    relatedTools: ['word-counter', 'ai-prompt-optimizer', 'social-post-preview'],
+    relatedArticles: ['essential-free-online-tools-for-productivity'],
+    seoTitle: 'Text Case Converter (Title, Upper, Camel) | FixLanka',
+    seoDescription:
+      'Convert text between UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case, and kebab-case locally in your browser with instant copy.',
+    instructions: [
+      'Paste or type your text into the editor.',
+      'Click any formatting button (Title Case, Sentence case, camelCase, snake_case, etc.).',
+      'Copy the converted text or download it as a .txt file.',
+    ],
+    featuresList: [
+      '10 instant text transformations including Title Case, Sentence case, and developer cases',
+      'Built-in Trim Extra Spaces cleaner for messy copy-pasted text',
+      'Live word, character, and line counter',
+      'One-click copy and .txt export — 100% client-side',
+    ],
+    examples: [
+      {
+        title: 'Fix accidental CAPS LOCK paragraph',
+        input: 'THIS WAS TYPED WITH CAPS LOCK ON.',
+        output: 'This was typed with caps lock on.',
+      },
+      {
+        title: 'Convert heading to URL slug',
+        input: 'How To Compress Images Online',
+        output: 'how-to-compress-images-online (kebab-case)',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Does the case converter support multi-line variable lists?',
+        answer:
+          'Yes. Developer transforms like camelCase, snake_case, and kebab-case process each line independently so you can convert lists in bulk.',
+      },
+    ],
+    privacyNotice: 'Text transformations execute locally in JavaScript; nothing is logged or uploaded.',
+  },
+  // 25. UUID & ULID Generator
+  {
+    id: 'uuid-generator',
+    slug: 'uuid-generator',
+    name: 'UUID & ULID Generator',
+    category: 'developer-tools',
+    secondaryCategories: ['security-tools'],
+    description:
+      'Generate cryptographically random UUID v4 identifiers and time-sortable ULIDs in bulk (up to 100 at once) using the Web Crypto API, with JSON array and hyphen-free export.',
+    shortDescription: 'Generate bulk UUID v4 and sortable ULIDs locally with Web Crypto API.',
+    icon: 'Shuffle',
+    keywords: [
+      'uuid generator',
+      'uuid v4 generator',
+      'bulk guid generator',
+      'ulid generator',
+      'random uuid online',
+      'crypto random uuid',
+    ],
+    primaryKeyword: 'UUID & ULID Generator',
+    secondaryKeywords: ['guid generator online', 'bulk uuid v4', 'sortable ulid generator'],
+    longTailKeywords: [
+      'generate 100 random uuid v4 ids as json array online',
+      'generate lexicographically sortable ulid in browser',
+    ],
+    questionKeywords: [
+      'what is the difference between uuid v4 and ulid',
+      'are browser generated uuid v4 values cryptographically random',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: [],
+    supportedOutputTypes: ['text/plain', 'application/json'],
+    maxFileSize: 0,
+    maxFileSizeFormatted: 'Browser memory',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: false,
+    relatedTools: ['password-generator', 'json-formatter', 'hash-generator'],
+    relatedArticles: ['how-to-format-and-validate-json-online'],
+    seoTitle: 'UUID v4 & ULID Generator (Bulk) | FixLanka Tools',
+    seoDescription:
+      'Generate up to 100 cryptographically random UUID v4 or time-sortable ULIDs locally in your browser. Export as plain text, uppercase, no-hyphens, or JSON.',
+    instructions: [
+      'Select UUID v4 or ULID format and set the quantity (1 to 100).',
+      'Toggle Uppercase, Remove hyphens, or JSON array output if needed.',
+      'Click Copy All or Download to use the generated IDs in your code or database.',
+    ],
+    featuresList: [
+      'Uses native crypto.randomUUID() and crypto.getRandomValues()',
+      'Supports both standard UUID v4 and Crockford Base32 time-sortable ULIDs',
+      'Bulk generate 1 to 100 IDs with JSON array or plain-text export',
+      '100% offline — generated IDs are never logged or transmitted',
+    ],
+    examples: [
+      {
+        title: 'Seed database test fixtures',
+        input: 'UUID v4 · Quantity 10 · JSON array enabled',
+        output: 'Ready-to-paste JSON array of 10 unique RFC 4122 UUID v4 strings.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'When should I use ULID instead of UUID v4?',
+        answer:
+          'ULIDs embed a 48-bit millisecond timestamp prefix so they sort chronologically in database indexes, reducing B-tree fragmentation compared to random UUID v4.',
+      },
+    ],
+    privacyNotice: 'All UUIDs and ULIDs are generated locally via your browser CSPRNG.',
+  },
+  // 26. SVG to PNG & JPG Converter
+  {
+    id: 'svg-to-png',
+    slug: 'svg-to-png',
+    name: 'SVG to PNG & JPG Converter',
+    category: 'converter-tools',
+    secondaryCategories: ['image-tools'],
+    description:
+      'Convert vector SVG files or raw SVG markup into crisp high-resolution PNG or JPG images at 1×, 2×, 3×, or 4× scale with transparent or solid backgrounds locally.',
+    shortDescription: 'Rasterize SVG files or code into crisp 1×–4× PNG or JPG images locally.',
+    icon: 'ImageDown',
+    keywords: [
+      'svg to png',
+      'svg to png converter',
+      'convert svg to jpg',
+      'svg to high res png',
+      'svg rasterizer online',
+      'vector to png free',
+    ],
+    primaryKeyword: 'SVG to PNG & JPG Converter',
+    secondaryKeywords: ['convert svg to png online', 'svg to jpg converter', 'high resolution svg export'],
+    longTailKeywords: [
+      'convert svg logo to 4x transparent png without uploading',
+      'paste svg code and download as png image in browser',
+    ],
+    questionKeywords: [
+      'how do I convert an svg to a high resolution png without blur',
+      'can I keep a transparent background when converting svg to png',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['image/svg+xml'],
+    supportedOutputTypes: ['image/png', 'image/jpeg'],
+    maxFileSize: 10 * 1024 * 1024,
+    maxFileSizeFormatted: '10 MB',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: true,
+    relatedTools: ['image-converter', 'image-resizer', 'image-compressor'],
+    relatedArticles: ['best-image-formats-jpg-png-webp-avif', 'how-to-convert-images-to-webp'],
+    seoTitle: 'SVG to PNG & JPG Converter (4× HD) | FixLanka Tools',
+    seoDescription:
+      'Convert SVG files or pasted SVG code into crisp 1×–4× PNG or JPG images with transparent or solid backgrounds directly in your browser. Zero uploads.',
+    instructions: [
+      'Drop an .svg file or paste raw <svg> markup into the editor.',
+      'Pick 1×, 2×, 3×, or 4× resolution scale, output format (PNG or JPG), and background.',
+      'Click Convert to preview and download your rasterized image instantly.',
+    ],
+    featuresList: [
+      'Crisp 1×, 2×, 3×, and 4× HiDPI scaling up to 8192px',
+      'Preserves full alpha transparency for PNG or fills white/dark backgrounds',
+      'Accepts both uploaded .svg files and directly pasted SVG code',
+      'Zero server uploads — rendered locally on HTML5 Canvas',
+    ],
+    examples: [
+      {
+        title: 'Export an SVG brand icon for app stores',
+        input: 'logo.svg (256×256) at 4× scale · PNG · Transparent',
+        output: 'Sharp 1024×1024 transparent PNG ready for iOS/Android or social profiles.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Why does SVG to PNG look sharper when exported at 2× or 4×?',
+        answer:
+          'Because SVG is mathematically scalable vector data, rasterizing it at 2×–4× on Canvas renders clean anti-aliased edges before saving pixels.',
+      },
+    ],
+    privacyNotice: 'SVG files and markup are rasterized locally in your browser canvas with zero uploads.',
+  },
 ];
 
 // Helper functions for registry querying

@@ -35,6 +35,14 @@ import PasswordGenerator from '../../features/security/PasswordGenerator';
 import QrCodeGenerator from '../../features/everyday/QrCodeGenerator';
 import WordCounter from '../../features/everyday/WordCounter';
 
+// 21-26. High-Intent SEO Utilities
+import ImagesToPdf from '../../features/pdf/ImagesToPdf';
+import JwtDecoder from '../../features/developer/JwtDecoder';
+import HashGenerator from '../../features/security/HashGenerator';
+import CaseConverter from '../../features/text/CaseConverter';
+import UuidGenerator from '../../features/developer/UuidGenerator';
+import SvgToPng from '../../features/converter/SvgToPng';
+
 export function getStaticPaths() {
   const tools = getAllTools();
   return tools.map((tool) => ({
@@ -71,4 +79,10 @@ const { tool } = Astro.props;
   {tool.slug === 'password-generator' && <PasswordGenerator client:load />}
   {tool.slug === 'qr-code-generator' && <QrCodeGenerator client:load />}
   {tool.slug === 'word-counter' && <WordCounter client:load />}
+  {tool.slug === 'images-to-pdf' && <ImagesToPdf client:load />}
+  {tool.slug === 'jwt-decoder' && <JwtDecoder client:load />}
+  {tool.slug === 'hash-generator' && <HashGenerator client:load />}
+  {tool.slug === 'case-converter' && <CaseConverter client:load />}
+  {tool.slug === 'uuid-generator' && <UuidGenerator client:load />}
+  {tool.slug === 'svg-to-png' && <SvgToPng client:load />}
 </ToolLayout>

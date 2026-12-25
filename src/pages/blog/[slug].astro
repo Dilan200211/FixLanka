@@ -1,26 +1,29 @@
 ---
+export const prerender = false;
+
 import BlogLayout from '../../layouts/BlogLayout.astro';
 import {
   estimateReadingTimeMinutes,
-  getPublishedArticles,
+  getPublishedArticleBySlug,
   getRelatedArticles,
-  type BlogEntry,
 } from '../../lib/blog/articles';
 import { renderMarkdown } from '../../lib/blog/markdown';
 
-export async function getStaticPaths() {
-  const articles = await getPublishedArticles();
-  return articles.map((entry) => ({
-    params: { slug: entry.slug },
-    props: { entry },
-  }));
+const slug = Astro.params.slug;
+const entry = slug ? await getPublishedArticleBySlug(slug) : undefined;
+
+if (!entry) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
 }
 
-interface Props {
-  entry: BlogEntry;
-}
+// Durable edge cache on Netlify CDN: fresh within 60s, serves stale up to 5m while revalidating
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+Astro.response.headers.set(
+  'Netlify-CDN-Cache-Control',
+  'public, durable, s-maxage=60, stale-while-revalidate=300'
+);
 
-const { entry } = Astro.props;
 let Content: any = null;
 let renderedHtml = '';
 let headings: { depth: number; slug: string; text: string }[] = [];

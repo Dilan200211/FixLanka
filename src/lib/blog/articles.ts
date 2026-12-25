@@ -85,10 +85,16 @@ export function mapSupabaseRowToBlogEntry(row: SupabaseArticleRow): BlogEntry {
   };
 }
 
-let cachedSupabasePromise: Promise<BlogEntry[]> | null = null;
+// Short TTL cache (15s) to coalesce multiple calls within one SSR render or build pass
+// while keeping live Supabase CMS updates visible right away.
+const CACHE_TTL_MS = 15_000;
+let cachedSupabase: { expiresAt: number; promise: Promise<BlogEntry[]> } | null = null;
 
 async function fetchPublishedSupabaseArticles(): Promise<BlogEntry[]> {
-  if (cachedSupabasePromise) return cachedSupabasePromise;
+  const now = Date.now();
+  if (cachedSupabase && now < cachedSupabase.expiresAt) {
+    return cachedSupabase.promise;
+  }
 
   const supabaseUrl =
     (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_SUPABASE_URL) ||
@@ -103,7 +109,7 @@ async function fetchPublishedSupabaseArticles(): Promise<BlogEntry[]> {
     return [];
   }
 
-  cachedSupabasePromise = (async () => {
+  const promise = (async () => {
     try {
       const client = createClient(supabaseUrl, supabaseAnonKey, {
         auth: { persistSession: false, autoRefreshToken: false },
@@ -115,17 +121,18 @@ async function fetchPublishedSupabaseArticles(): Promise<BlogEntry[]> {
         .order('published_at', { ascending: false });
 
       if (error || !data) {
-        console.warn('[blog] Failed to fetch Supabase articles at build time:', error?.message);
+        console.warn('[blog] Failed to fetch Supabase articles:', error?.message);
         return [];
       }
       return (data as SupabaseArticleRow[]).map(mapSupabaseRowToBlogEntry);
     } catch (err) {
-      console.warn('[blog] Supabase fetch error at build time:', err);
+      console.warn('[blog] Supabase fetch error:', err);
       return [];
     }
   })();
 
-  return cachedSupabasePromise;
+  cachedSupabase = { expiresAt: now + CACHE_TTL_MS, promise };
+  return promise;
 }
 
 function wrapLocalEntry(entry: LocalBlogEntry): BlogEntry {
@@ -167,6 +174,11 @@ export async function getPublishedArticles(): Promise<BlogEntry[]> {
   return Array.from(bySlug.values())
     .filter((entry) => isArticlePublished(entry, now))
     .sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
+}
+
+export async function getPublishedArticleBySlug(slug: string): Promise<BlogEntry | undefined> {
+  const published = await getPublishedArticles();
+  return published.find((entry) => entry.slug === slug);
 }
 
 export async function getAllArticles(): Promise<BlogEntry[]> {

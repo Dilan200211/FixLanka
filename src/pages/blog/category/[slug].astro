@@ -1,23 +1,25 @@
 ---
+export const prerender = false;
+
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SchemaOrg from '../../../components/seo/SchemaOrg.astro';
-import { BLOG_CATEGORIES, type BlogCategory } from '../../../data/blogCategories';
+import { getBlogCategoryBySlug } from '../../../data/blogCategories';
 import { estimateReadingTimeMinutes, getPublishedArticles } from '../../../lib/blog/articles';
 
-export async function getStaticPaths() {
-  const published = await getPublishedArticles();
-  const activeSlugs = new Set(published.map((a) => a.data.category));
-  return BLOG_CATEGORIES.filter((cat) => activeSlugs.has(cat.slug)).map((category) => ({
-    params: { slug: category.slug },
-    props: { category },
-  }));
+const slug = Astro.params.slug;
+const category = slug ? getBlogCategoryBySlug(slug) : undefined;
+
+if (!category) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
 }
 
-interface Props {
-  category: BlogCategory;
-}
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+Astro.response.headers.set(
+  'Netlify-CDN-Cache-Control',
+  'public, durable, s-maxage=60, stale-while-revalidate=300'
+);
 
-const { category } = Astro.props;
 const articles = (await getPublishedArticles()).filter(
   (entry) => entry.data.category === category.slug
 );
@@ -70,119 +72,43 @@ const schemaData = [
       </p>
     </header>
 
-    <div id="category-articles-grid" data-category-slug={category.slug} class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {articles.map((entry) => {
-        const mins = estimateReadingTimeMinutes(entry.body);
-        return (
-          <a
-            href={`/blog/${entry.slug}/`}
-            data-article-slug={entry.slug}
-            class="group rounded-2xl bg-dark-card border border-dark-border hover:border-brand-500/40 overflow-hidden flex flex-col justify-between transition-colors p-5 space-y-3"
-          >
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-xs text-dark-muted font-mono">
-                <time datetime={entry.data.publishDate.toISOString()}>
-                  {entry.data.publishDate.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </time>
-                <span>{mins} min read</span>
+    {articles.length === 0 ? (
+      <div class="panel p-8 text-center space-y-3">
+        <p class="text-sm text-dark-secondary">No articles published in this category yet.</p>
+        <a href="/blog/" class="btn btn-ghost">Browse all guides</a>
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {articles.map((entry) => {
+          const mins = estimateReadingTimeMinutes(entry.body);
+          return (
+            <a
+              href={`/blog/${entry.slug}/`}
+              class="group rounded-2xl bg-dark-card border border-dark-border hover:border-brand-500/40 overflow-hidden flex flex-col justify-between transition-colors p-5 space-y-3"
+            >
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs text-dark-muted font-mono">
+                  <time datetime={entry.data.publishDate.toISOString()}>
+                    {entry.data.publishDate.toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </time>
+                  <span>{mins} min read</span>
+                </div>
+                <h2 class="text-base font-semibold text-dark-text group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                  {entry.data.title}
+                </h2>
+                <p class="text-xs text-dark-secondary line-clamp-3 leading-relaxed">
+                  {entry.data.excerpt}
+                </p>
               </div>
-              <h2 class="text-base font-semibold text-dark-text group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                {entry.data.title}
-              </h2>
-              <p class="text-xs text-dark-secondary line-clamp-3 leading-relaxed">
-                {entry.data.excerpt}
-              </p>
-            </div>
-            <span class="text-xs font-medium text-brand-700 dark:text-brand-400">Read guide →</span>
-          </a>
-        );
-      })}
-    </div>
+              <span class="text-xs font-medium text-brand-700 dark:text-brand-400">Read guide →</span>
+            </a>
+          );
+        })}
+      </div>
+    )}
   </div>
-
-  <script>
-    import { getSupabaseClient, type SupabaseArticleRow } from '../../../lib/supabase/client';
-
-    async function hydrateCategoryPosts() {
-      const grid = document.getElementById('category-articles-grid');
-      const supabase = getSupabaseClient();
-      if (!grid || !supabase) return;
-      const catSlug = grid.dataset.categorySlug;
-      if (!catSlug) return;
-
-      const existingSlugs = new Set(
-        Array.from(grid.querySelectorAll<HTMLElement>('[data-article-slug]')).map(
-          (el) => el.dataset.articleSlug || ''
-        )
-      );
-
-      const { data, error } = await supabase
-        .from('articles')
-        .select('*')
-        .eq('status', 'published')
-        .eq('category_slug', catSlug)
-        .order('published_at', { ascending: false });
-
-      if (error || !data) return;
-
-      const now = Date.now();
-      const fresh = (data as SupabaseArticleRow[]).filter((row) => {
-        if (existingSlugs.has(row.slug)) return false;
-        if (row.scheduled_for && new Date(row.scheduled_for).getTime() > now) return false;
-        return true;
-      });
-
-      for (const row of fresh.reverse()) {
-        const pubDate = new Date(row.published_at || row.created_at || Date.now());
-        const words = (row.body_markdown || '').trim().split(/\s+/).filter(Boolean).length;
-        const mins = Math.max(1, Math.ceil(words / 200));
-
-        const card = document.createElement('a');
-        card.href = `/blog/view/?slug=${encodeURIComponent(row.slug)}`;
-        card.dataset.articleSlug = row.slug;
-        card.className =
-          'group rounded-2xl bg-dark-card border border-dark-border hover:border-brand-500/40 overflow-hidden flex flex-col justify-between transition-colors p-5 space-y-3';
-
-        const top = document.createElement('div');
-        top.className = 'space-y-2';
-
-        const meta = document.createElement('div');
-        meta.className = 'flex items-center justify-between text-xs text-dark-muted font-mono';
-        const time = document.createElement('time');
-        time.dateTime = pubDate.toISOString();
-        time.textContent = pubDate.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        });
-        const readSpan = document.createElement('span');
-        readSpan.textContent = `${mins} min read`;
-        meta.append(time, readSpan);
-
-        const h2 = document.createElement('h2');
-        h2.className =
-          'text-base font-semibold text-dark-text group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors';
-        h2.textContent = row.title;
-
-        const p = document.createElement('p');
-        p.className = 'text-xs text-dark-secondary line-clamp-3 leading-relaxed';
-        p.textContent = row.excerpt || row.meta_description || '';
-
-        top.append(meta, h2, p);
-
-        const cta = document.createElement('span');
-        cta.className = 'text-xs font-medium text-brand-700 dark:text-brand-400';
-        cta.textContent = 'Read guide →';
-
-        card.append(top, cta);
-        grid.prepend(card);
-      }
-    }
-
-    hydrateCategoryPosts();
-  </script>
 </BaseLayout>
