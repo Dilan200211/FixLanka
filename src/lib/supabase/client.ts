@@ -212,20 +212,33 @@ export function getSupabaseClient(): SupabaseClient | null {
   return cachedClient;
 }
 
-export function createServerSupabaseClient(): SupabaseClient | null {
+export function getServerSupabaseCredentials(): { url: string; anonKey: string } | null {
   const url =
     (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_SUPABASE_URL) ||
     (typeof process !== 'undefined' ? process.env.PUBLIC_SUPABASE_URL : '') ||
     '';
-  const key =
+  const anonKey =
     (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_SUPABASE_ANON_KEY) ||
     (typeof process !== 'undefined' ? process.env.PUBLIC_SUPABASE_ANON_KEY : '') ||
     '';
-  if (!url || !key) return null;
-  return createClient(url, key, {
+  if (!url || !anonKey) return null;
+  return { url: url.replace(/\/+$/, ''), anonKey };
+}
+
+export function createServerSupabaseClient(): SupabaseClient | null {
+  const creds = getServerSupabaseCredentials();
+  if (!creds) return null;
+  const wsTransport =
+    typeof WebSocket !== 'undefined'
+      ? WebSocket
+      : (class NoopWebSocket {} as unknown as typeof WebSocket);
+  return createClient(creds.url, creds.anonKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
+    },
+    realtime: {
+      transport: wsTransport,
     },
   });
 }

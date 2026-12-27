@@ -1,7 +1,7 @@
 export const prerender = false;
 
 import type { APIRoute } from 'astro';
-import { createServerSupabaseClient } from '../../lib/supabase/client';
+import { getServerSupabaseCredentials } from '../../lib/supabase/client';
 import {
   extractReferrerDomain,
   hashIpPrivacySafe,
@@ -61,8 +61,8 @@ function extractGeoFromHeaders(headers: Headers): GeoInfo {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  const supabase = createServerSupabaseClient();
-  if (!supabase) {
+  const creds = getServerSupabaseCredentials();
+  if (!creds) {
     return new Response(null, { status: 202 });
   }
 
@@ -109,7 +109,7 @@ export const POST: APIRoute = async ({ request }) => {
       ? body.user_id
       : null;
 
-  const { error } = await supabase.rpc('ingest_tracking_event', {
+  const rpcPayload = {
     p_session_id: sessionId,
     p_visitor_id: visitorId,
     p_event_name: eventName,
@@ -148,9 +148,26 @@ export const POST: APIRoute = async ({ request }) => {
       body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
         ? body.metadata
         : {},
-  });
+  };
 
-  if (error) {
+  try {
+    const res = await fetch(`${creds.url}/rest/v1/rpc/ingest_tracking_event`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: creds.anonKey,
+        Authorization: `Bearer ${creds.anonKey}`,
+      },
+      body: JSON.stringify(rpcPayload),
+    });
+
+    if (!res.ok) {
+      return new Response(JSON.stringify({ ok: false }), {
+        status: 202,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+  } catch {
     return new Response(JSON.stringify({ ok: false }), {
       status: 202,
       headers: { 'Content-Type': 'application/json' },

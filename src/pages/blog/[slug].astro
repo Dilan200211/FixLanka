@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogLayout from '../../layouts/BlogLayout.astro';
 import {
   estimateReadingTimeMinutes,
@@ -14,39 +15,63 @@ const entry = slug ? await getPublishedArticleBySlug(slug) : undefined;
 
 if (!entry) {
   Astro.response.status = 404;
-  return Astro.rewrite('/404');
+  Astro.response.headers.set('Cache-Control', 'private, no-store');
+} else {
+  // Durable edge cache on Netlify CDN: fresh within 30s, serves stale up to 2m while revalidating
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  Astro.response.headers.set(
+    'Netlify-CDN-Cache-Control',
+    'public, durable, s-maxage=30, stale-while-revalidate=120'
+  );
 }
-
-// Durable edge cache on Netlify CDN: fresh within 60s, serves stale up to 5m while revalidating
-Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-Astro.response.headers.set(
-  'Netlify-CDN-Cache-Control',
-  'public, durable, s-maxage=60, stale-while-revalidate=300'
-);
 
 let Content: any = null;
 let renderedHtml = '';
 let headings: { depth: number; slug: string; text: string }[] = [];
 
-if (entry.localEntry) {
-  const rendered = await entry.localEntry.render();
-  Content = rendered.Content;
-  headings = rendered.headings;
-} else {
-  const rendered = renderMarkdown(entry.body);
-  renderedHtml = rendered.html;
-  headings = rendered.headings;
+if (entry) {
+  if (entry.localEntry) {
+    const rendered = await entry.localEntry.render();
+    Content = rendered.Content;
+    headings = rendered.headings;
+  } else {
+    const rendered = renderMarkdown(entry.body);
+    renderedHtml = rendered.html;
+    headings = rendered.headings;
+  }
 }
 
-const readingTimeMinutes = estimateReadingTimeMinutes(entry.body);
-const relatedArticles = await getRelatedArticles(entry, 3);
+const readingTimeMinutes = entry ? estimateReadingTimeMinutes(entry.body) : 1;
+const relatedArticles = entry ? await getRelatedArticles(entry, 3) : [];
 ---
 
-<BlogLayout
-  entry={entry}
-  headings={headings}
-  readingTimeMinutes={readingTimeMinutes}
-  relatedArticles={relatedArticles}
->
-  {Content ? <Content /> : <Fragment set:html={renderedHtml} />}
-</BlogLayout>
+{entry ? (
+  <BlogLayout
+    entry={entry}
+    headings={headings}
+    readingTimeMinutes={readingTimeMinutes}
+    relatedArticles={relatedArticles}
+  >
+    {Content ? <Content /> : <Fragment set:html={renderedHtml} />}
+  </BlogLayout>
+) : (
+  <BaseLayout
+    title="Article Not Found — FixLanka Tools"
+    description="The requested guide or article could not be found."
+    noindex={true}
+  >
+    <div class="max-w-xl mx-auto px-5 py-20 text-center space-y-5">
+      <span class="chip">404 · Guide Not Found</span>
+      <h1 class="text-2xl sm:text-3xl font-semibold text-dark-text">
+        We couldn&apos;t find that article
+      </h1>
+      <p class="text-xs sm:text-sm text-dark-secondary leading-relaxed">
+        The link may have changed, or the guide is still in draft or scheduled status.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <a href="/blog/" class="btn btn-primary">Browse all guides</a>
+        <a href="/tools/" class="btn btn-ghost">Explore tools</a>
+      </div>
+    </div>
+  </BaseLayout>
+)}

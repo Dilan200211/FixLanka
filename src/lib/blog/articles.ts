@@ -1,7 +1,11 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { createClient } from '@supabase/supabase-js';
-import { BLOG_CATEGORY_SLUGS, type BlogCategorySlug } from '../../data/blogCategories';
-import type { SupabaseArticleRow } from '../supabase/client';
+import { BLOG_CATEGORIES, type BlogCategory } from '../../data/blogCategories';
+import {
+  getServerSupabaseCredentials,
+  type SupabaseArticleRow,
+} from '../supabase/client';
+
+type BlogCategorySlug = BlogCategory['slug'];
 
 export type LocalBlogEntry = CollectionEntry<'blog'>;
 
@@ -31,10 +35,11 @@ export interface BlogEntry {
   body: string;
   data: BlogArticleData;
   source: 'local' | 'supabase';
+  scheduledFor?: Date | null;
   localEntry?: LocalBlogEntry;
 }
 
-const VALID_CATEGORIES = new Set<string>(BLOG_CATEGORY_SLUGS);
+const VALID_CATEGORIES = new Set<string>(BLOG_CATEGORIES.map((c) => c.slug));
 
 function normalizeCategory(slug: string): BlogCategorySlug {
   return VALID_CATEGORIES.has(slug) ? (slug as BlogCategorySlug) : 'tutorials';
@@ -62,6 +67,7 @@ export function mapSupabaseRowToBlogEntry(row: SupabaseArticleRow): BlogEntry {
     slug: row.slug,
     body: row.body_markdown || '',
     source: 'supabase',
+    scheduledFor: row.scheduled_for ? new Date(row.scheduled_for) : null,
     data: {
       title: row.title,
       seoTitle: row.seo_title || undefined,
@@ -96,35 +102,29 @@ async function fetchPublishedSupabaseArticles(): Promise<BlogEntry[]> {
     return cachedSupabase.promise;
   }
 
-  const supabaseUrl =
-    (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_SUPABASE_URL) ||
-    process.env.PUBLIC_SUPABASE_URL ||
-    '';
-  const supabaseAnonKey =
-    (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_SUPABASE_ANON_KEY) ||
-    process.env.PUBLIC_SUPABASE_ANON_KEY ||
-    '';
-
-  if (!supabaseUrl || !supabaseAnonKey) {
+  const creds = getServerSupabaseCredentials();
+  if (!creds) {
     return [];
   }
 
   const promise = (async () => {
     try {
-      const client = createClient(supabaseUrl, supabaseAnonKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
+      const endpoint = `${creds.url}/rest/v1/articles?select=*&status=eq.published&order=published_at.desc.nullslast`;
+      const res = await fetch(endpoint, {
+        headers: {
+          apikey: creds.anonKey,
+          Authorization: `Bearer ${creds.anonKey}`,
+          Accept: 'application/json',
+        },
       });
-      const { data, error } = await client
-        .from('articles')
-        .select('*')
-        .eq('status', 'published')
-        .order('published_at', { ascending: false });
 
-      if (error || !data) {
-        console.warn('[blog] Failed to fetch Supabase articles:', error?.message);
+      if (!res.ok) {
+        console.warn('[blog] Failed to fetch Supabase articles: HTTP', res.status);
         return [];
       }
-      return (data as SupabaseArticleRow[]).map(mapSupabaseRowToBlogEntry);
+      const data = (await res.json()) as SupabaseArticleRow[];
+      if (!Array.isArray(data)) return [];
+      return data.map(mapSupabaseRowToBlogEntry);
     } catch (err) {
       console.warn('[blog] Supabase fetch error:', err);
       return [];
@@ -152,6 +152,12 @@ export function estimateReadingTimeMinutes(text: string): number {
 
 export function isArticlePublished(entry: BlogEntry, now = new Date()): boolean {
   if (entry.data.status !== 'published') return false;
+  if (entry.source === 'supabase') {
+    if (entry.scheduledFor && entry.scheduledFor.getTime() > now.getTime()) {
+      return false;
+    }
+    return true;
+  }
   return entry.data.publishDate.getTime() <= now.getTime();
 }
 
