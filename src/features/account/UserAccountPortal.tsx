@@ -295,7 +295,7 @@ export default function UserAccountPortal() {
           setAuthView('verify_email');
           setFeedback({
             type: 'err',
-            text: 'Your email is not verified yet. Enter the 6-digit code from your inbox or resend the verification email below.',
+            text: 'Your email is not verified yet. Enter the verification code from your inbox or resend the verification email below.',
           });
           return;
         }
@@ -368,8 +368,8 @@ export default function UserAccountPortal() {
     e.preventDefault();
     if (!supabase || !pendingEmail) return;
     const cleanToken = otpCode.replace(/\s+/g, '').trim();
-    if (cleanToken.length < 6) {
-      setFeedback({ type: 'err', text: 'Please enter the 6-digit verification code from your email.' });
+    if (cleanToken.length < 6 || cleanToken.length > 10) {
+      setFeedback({ type: 'err', text: 'Please enter the verification code from your email.' });
       return;
     }
 
@@ -687,7 +687,7 @@ export default function UserAccountPortal() {
                   Check your inbox
                 </h3>
                 <p className="text-dark-secondary leading-relaxed">
-                  We sent a 6-digit verification code and confirmation link to{' '}
+                  We sent an 8-digit verification code and confirmation link to{' '}
                   <strong className="text-dark-text font-mono">{pendingEmail}</strong>. Enter the code below or click the link in the email.
                 </p>
               </div>
@@ -695,19 +695,19 @@ export default function UserAccountPortal() {
               <form onSubmit={handleVerifyOtp} className="space-y-3">
                 <div>
                   <label htmlFor="acc-otp" className="block font-medium text-dark-text mb-1">
-                    6-Digit Verification Code
+                    Verification Code
                   </label>
                   <input
                     id="acc-otp"
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={8}
+                    maxLength={10}
                     required
-                    placeholder="123456"
+                    placeholder="12345678"
                     value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-dark-bg border border-dark-border text-dark-text font-mono text-base tracking-[0.3em] text-center"
+                    onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-dark-bg border border-dark-border text-dark-text font-mono text-base tracking-[0.28em] text-center"
                   />
                 </div>
                 <button type="submit" disabled={busy} className="btn btn-primary w-full">
@@ -888,7 +888,7 @@ export default function UserAccountPortal() {
                   </button>
                   {authView === 'signup' && (
                     <p className="text-[11px] text-dark-muted text-center">
-                      We&apos;ll send a quick 6-digit verification code to confirm your email.
+                      We&apos;ll send a quick verification code to confirm your email.
                     </p>
                   )}
                 </form>

@@ -73,7 +73,7 @@ Go to **Supabase → Authentication → Email Templates** and paste the template
       Confirm your email address
     </h1>
     <p style="font-size:14px;line-height:1.6;color:#aab2a8;margin:0 0 20px;">
-      Enter this 6-digit verification code in your open FixLanka Workspace tab, or click the button below to verify immediately:
+      Enter this verification code in your open FixLanka Workspace tab, or click the button below to verify immediately:
     </p>
 
     <div style="background-color:#101211;border:1px solid rgba(178,214,128,0.35);border-radius:12px;padding:16px;text-align:center;margin-bottom:20px;">
