@@ -1,11 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import type { EmailOtpType } from '@supabase/supabase-js';
 import {
+  ArrowLeft,
+  BadgeCheck,
   Bookmark,
   CheckCircle2,
   Clock,
   ExternalLink,
   Heart,
+  KeyRound,
   LogOut,
+  MailCheck,
+  RefreshCw,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -26,22 +32,40 @@ import {
   isTrackingOptedOut,
   setLocalFavoriteTools,
   setTrackingOptOut,
+  trackEvent,
 } from '../../lib/analytics/tracker';
 import { TOOLS } from '../../data/tools';
+
+type AuthViewMode =
+  | 'signin'
+  | 'signup'
+  | 'verify_email'
+  | 'forgot_password'
+  | 'reset_password';
 
 export default function UserAccountPortal() {
   const supabase = useMemo(() => getSupabaseClient(), []);
   const [authChecked, setAuthChecked] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [authView, setAuthView] = useState<AuthViewMode>('signin');
   const [allowSignups, setAllowSignups] = useState(true);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayNameInput, setDisplayNameInput] = useState('');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const [sessionUser, setSessionUser] = useState<{ id: string; email: string } | null>(null);
+  const [sessionUser, setSessionUser] = useState<{
+    id: string;
+    email: string;
+    emailConfirmedAt: string | null;
+  } | null>(null);
   const [profile, setProfile] = useState<UserProfileRow | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [cloudEvents, setCloudEvents] = useState<TrackingEventRow[]>([]);
@@ -64,7 +88,16 @@ export default function UserAccountPortal() {
     });
   }, []);
 
-  const loadUserProfile = async (uid: string, userEmail: string) => {
+  // Resend verification email countdown timer
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  const loadUserProfile = async (uid: string, userEmail: string, confirmedAt: string | null) => {
     if (!supabase) return;
 
     const [{ data: profData }, { data: adminData }, { data: eventsData }] = await Promise.all([
@@ -85,12 +118,24 @@ export default function UserAccountPortal() {
 
     if (profData) {
       const row = profData as UserProfileRow;
-      // Merge local favorites with cloud favorites
-      const mergedFavs = Array.from(new Set([...(row.favorite_tools || []), ...getLocalFavoriteTools()]));
+      const mergedFavs = Array.from(
+        new Set([...(row.favorite_tools || []), ...getLocalFavoriteTools()])
+      );
+      const patch: Record<string, unknown> = {};
       if (mergedFavs.length !== (row.favorite_tools || []).length) {
-        await supabase.from('user_profiles').update({ favorite_tools: mergedFavs }).eq('id', uid);
+        patch.favorite_tools = mergedFavs;
         row.favorite_tools = mergedFavs;
       }
+      if (confirmedAt && row.email_verified === false) {
+        patch.email_verified = true;
+        patch.email_verified_at = confirmedAt;
+        row.email_verified = true;
+        row.email_verified_at = confirmedAt;
+      }
+      if (Object.keys(patch).length > 0) {
+        await supabase.from('user_profiles').update(patch).eq('id', uid);
+      }
+
       setLocalFavoriteTools(mergedFavs);
       setFavorites(mergedFavs);
 
@@ -106,7 +151,6 @@ export default function UserAccountPortal() {
       setProfile(row);
       setDisplayNameInput(row.display_name || userEmail.split('@')[0]);
     } else {
-      // Fallback insert if trigger wasn't run yet
       const defaultName = userEmail.split('@')[0];
       const localFavs = getLocalFavoriteTools();
       const localRecent = getLocalRecentTools();
@@ -129,26 +173,96 @@ export default function UserAccountPortal() {
     }
   };
 
+  // Handle confirmation link callbacks (?token_hash=...&type=... or ?verified=1 or #error_description=...)
   useEffect(() => {
     if (!supabase) {
       setAuthChecked(true);
       return;
     }
 
-    supabase.auth.getSession().then(async ({ data }) => {
-      const u = data.session?.user;
-      if (u && u.email) {
-        setSessionUser({ id: u.id, email: u.email });
-        await loadUserProfile(u.id, u.email);
+    const processUrlAuthCallback = async () => {
+      if (typeof window === 'undefined') return;
+      const url = new URL(window.location.href);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+
+      const errorDesc =
+        url.searchParams.get('error_description') || hashParams.get('error_description');
+      if (errorDesc) {
+        setFeedback({ type: 'err', text: errorDesc });
+        window.history.replaceState({}, '', '/account/');
+        return;
       }
-      setAuthChecked(true);
+
+      const tokenHash = url.searchParams.get('token_hash');
+      const rawType = url.searchParams.get('type');
+      const mode = url.searchParams.get('mode');
+      const verifiedFlag = url.searchParams.get('verified');
+
+      if (tokenHash && rawType) {
+        setBusy(true);
+        const otpType = rawType as EmailOtpType;
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: otpType,
+        });
+        setBusy(false);
+        window.history.replaceState({}, '', '/account/');
+
+        if (error) {
+          setFeedback({
+            type: 'err',
+            text: `Verification link failed or expired: ${error.message}`,
+          });
+        } else if (otpType === 'recovery') {
+          setAuthView('reset_password');
+          setFeedback({
+            type: 'ok',
+            text: 'Recovery link verified. Enter your new password below.',
+          });
+        } else {
+          trackEvent('account_email_verified', { metadata: { method: 'link' } });
+          setFeedback({
+            type: 'ok',
+            text: 'Email verified! Your FixLanka workspace is active and synced.',
+          });
+        }
+        return;
+      }
+
+      if (mode === 'recovery' || hashParams.get('type') === 'recovery') {
+        setAuthView('reset_password');
+        window.history.replaceState({}, '', '/account/');
+      } else if (verifiedFlag === '1') {
+        trackEvent('account_email_verified', { metadata: { method: 'redirect' } });
+        setFeedback({
+          type: 'ok',
+          text: 'Email verified! Welcome to your synced FixLanka workspace.',
+        });
+        window.history.replaceState({}, '', '/account/');
+      }
+    };
+
+    processUrlAuthCallback().then(() => {
+      supabase.auth.getSession().then(async ({ data }) => {
+        const u = data.session?.user;
+        if (u && u.email) {
+          const confirmedAt = u.email_confirmed_at ?? null;
+          setSessionUser({ id: u.id, email: u.email, emailConfirmedAt: confirmedAt });
+          await loadUserProfile(u.id, u.email, confirmedAt);
+        }
+        setAuthChecked(true);
+      });
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_evt, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange(async (evt, session) => {
+      if (evt === 'PASSWORD_RECOVERY') {
+        setAuthView('reset_password');
+      }
       const u = session?.user;
       if (u && u.email) {
-        setSessionUser({ id: u.id, email: u.email });
-        await loadUserProfile(u.id, u.email);
+        const confirmedAt = u.email_confirmed_at ?? null;
+        setSessionUser({ id: u.id, email: u.email, emailConfirmedAt: confirmedAt });
+        await loadUserProfile(u.id, u.email, confirmedAt);
       } else {
         setSessionUser(null);
         setProfile(null);
@@ -166,42 +280,207 @@ export default function UserAccountPortal() {
     if (!supabase) return;
     setBusy(true);
     setFeedback(null);
+    const cleanEmail = email.trim().toLowerCase();
 
-    if (authMode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (authView === 'signin') {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
       setBusy(false);
       if (error) {
+        if (/email not confirmed/i.test(error.message)) {
+          setPendingEmail(cleanEmail);
+          setOtpCode('');
+          setAuthView('verify_email');
+          setFeedback({
+            type: 'err',
+            text: 'Your email is not verified yet. Enter the 6-digit code from your inbox or resend the verification email below.',
+          });
+          return;
+        }
         setFeedback({ type: 'err', text: error.message });
       } else {
         setFeedback({ type: 'ok', text: 'Signed in. Your favorites and history are synced.' });
       }
-    } else {
+      return;
+    }
+
+    if (authView === 'signup') {
       if (!allowSignups) {
         setBusy(false);
-        setFeedback({ type: 'err', text: 'Public registrations are currently paused by the administrator.' });
+        setFeedback({
+          type: 'err',
+          text: 'Public registrations are currently paused by the administrator.',
+        });
         return;
       }
+
+      const redirectUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/account/?verified=1`
+          : 'https://fixlanka.com/account/?verified=1';
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password,
         options: {
+          emailRedirectTo: redirectUrl,
           data: {
-            display_name: displayNameInput.trim() || email.split('@')[0],
+            display_name: displayNameInput.trim() || cleanEmail.split('@')[0],
           },
         },
       });
       setBusy(false);
+
       if (error) {
         setFeedback({ type: 'err', text: error.message });
-      } else if (data.session) {
+        return;
+      }
+
+      // Supabase returns empty identities array when email is already registered and Confirm Email is ON
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setAuthView('signin');
+        setFeedback({
+          type: 'err',
+          text: 'An account with this email already exists. Please sign in or use "Forgot password?".',
+        });
+        return;
+      }
+
+      if (data.session) {
         setFeedback({ type: 'ok', text: 'Account created and signed in!' });
       } else {
+        setPendingEmail(cleanEmail);
+        setOtpCode('');
+        setResendCooldown(60);
+        setAuthView('verify_email');
+        trackEvent('account_signup_pending');
         setFeedback({
           type: 'ok',
-          text: 'Account created! Check your email inbox to confirm your address before signing in.',
+          text: `We sent a verification code and link to ${cleanEmail}.`,
         });
       }
     }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !pendingEmail) return;
+    const cleanToken = otpCode.replace(/\s+/g, '').trim();
+    if (cleanToken.length < 6) {
+      setFeedback({ type: 'err', text: 'Please enter the 6-digit verification code from your email.' });
+      return;
+    }
+
+    setBusy(true);
+    setFeedback(null);
+    const { error } = await supabase.auth.verifyOtp({
+      email: pendingEmail,
+      token: cleanToken,
+      type: 'signup',
+    });
+    setBusy(false);
+
+    if (error) {
+      setFeedback({ type: 'err', text: `Invalid or expired code: ${error.message}` });
+      return;
+    }
+
+    trackEvent('account_email_verified', { metadata: { method: 'otp' } });
+    setOtpCode('');
+    setAuthView('signin');
+    setFeedback({
+      type: 'ok',
+      text: 'Email verified! Your FixLanka workspace is active and synced.',
+    });
+  };
+
+  const handleResendVerification = async () => {
+    if (!supabase || !pendingEmail || resendCooldown > 0) return;
+    setBusy(true);
+    setFeedback(null);
+
+    const redirectUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/account/?verified=1`
+        : 'https://fixlanka.com/account/?verified=1';
+
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: pendingEmail,
+      options: {
+        emailRedirectTo: redirectUrl,
+      },
+    });
+    setBusy(false);
+
+    if (error) {
+      setFeedback({ type: 'err', text: `Could not resend email: ${error.message}` });
+      return;
+    }
+
+    setResendCooldown(60);
+    trackEvent('account_verification_resent');
+    setFeedback({
+      type: 'ok',
+      text: `Sent a fresh verification email to ${pendingEmail}. Check your inbox or spam folder.`,
+    });
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return;
+
+    setBusy(true);
+    setFeedback(null);
+    const redirectUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/account/?mode=recovery`
+        : 'https://fixlanka.com/account/?mode=recovery';
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: redirectUrl,
+    });
+    setBusy(false);
+
+    if (error) {
+      setFeedback({ type: 'err', text: error.message });
+      return;
+    }
+    setFeedback({
+      type: 'ok',
+      text: `If an account exists for ${cleanEmail}, a password reset link has been sent.`,
+    });
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+    if (newPassword.length < 6) {
+      setFeedback({ type: 'err', text: 'New password must be at least 6 characters.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setFeedback({ type: 'err', text: 'Passwords do not match.' });
+      return;
+    }
+
+    setBusy(true);
+    setFeedback(null);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setBusy(false);
+
+    if (error) {
+      setFeedback({ type: 'err', text: error.message });
+      return;
+    }
+    setNewPassword('');
+    setConfirmPassword('');
+    setAuthView('signin');
+    setFeedback({ type: 'ok', text: 'Your password has been updated.' });
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -256,8 +535,13 @@ export default function UserAccountPortal() {
   const handleSignOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    setAuthView('signin');
     setFeedback({ type: 'ok', text: 'Signed out.' });
   };
+
+  const isEmailVerified = Boolean(
+    sessionUser?.emailConfirmedAt || profile?.email_verified
+  );
 
   return (
     <div className="space-y-8">
@@ -269,6 +553,12 @@ export default function UserAccountPortal() {
               <span className="dot" />
               Zero-Upload Workspace
             </span>
+            {sessionUser && isEmailVerified && (
+              <span className="chip text-emerald-500 border-emerald-500/30">
+                <BadgeCheck className="w-3.5 h-3.5" />
+                Verified Email
+              </span>
+            )}
             {isAdminUser && (
               <a
                 href="/admin/"
@@ -298,11 +588,7 @@ export default function UserAccountPortal() {
                 {profile?.tool_runs_count ?? 0} cloud tool runs
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="btn btn-ghost"
-            >
+            <button type="button" onClick={handleSignOut} className="btn btn-ghost">
               <LogOut className="w-3.5 h-3.5" />
               Sign out
             </button>
@@ -323,23 +609,186 @@ export default function UserAccountPortal() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Auth or Account Settings + Privacy Controls */}
+        {/* Left Column: Auth / Verification / Recovery / Profile + Privacy Controls */}
         <div className="lg:col-span-5 space-y-6">
           {!authChecked ? (
             <div className="panel p-6 text-xs text-dark-muted">Checking session...</div>
+          ) : authView === 'reset_password' ? (
+            <form onSubmit={handleUpdatePassword} className="panel p-6 space-y-4 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold text-dark-text flex items-center gap-2">
+                  <KeyRound className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                  Set New Password
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAuthView('signin')}
+                  className="text-dark-muted hover:text-dark-text inline-flex items-center gap-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Cancel
+                </button>
+              </div>
+              <div>
+                <label htmlFor="acc-new-pass" className="block font-medium text-dark-text mb-1">
+                  New password
+                </label>
+                <input
+                  id="acc-new-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  placeholder="••••••••"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-dark-text"
+                />
+              </div>
+              <div>
+                <label htmlFor="acc-confirm-pass" className="block font-medium text-dark-text mb-1">
+                  Confirm new password
+                </label>
+                <input
+                  id="acc-confirm-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-dark-text"
+                />
+              </div>
+              <button type="submit" disabled={busy} className="btn btn-primary w-full">
+                {busy ? 'Updating...' : 'Update password'}
+              </button>
+            </form>
+          ) : !sessionUser && authView === 'verify_email' ? (
+            <div className="panel p-6 space-y-5 text-xs">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="chip chip-accent">
+                    <MailCheck className="w-3.5 h-3.5" />
+                    Verify Your Email
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthView('signin');
+                      setFeedback(null);
+                    }}
+                    className="text-dark-muted hover:text-dark-text inline-flex items-center gap-1"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" /> Back
+                  </button>
+                </div>
+                <h3 className="text-base font-semibold text-dark-text pt-1">
+                  Check your inbox
+                </h3>
+                <p className="text-dark-secondary leading-relaxed">
+                  We sent a 6-digit verification code and confirmation link to{' '}
+                  <strong className="text-dark-text font-mono">{pendingEmail}</strong>. Enter the code below or click the link in the email.
+                </p>
+              </div>
+
+              <form onSubmit={handleVerifyOtp} className="space-y-3">
+                <div>
+                  <label htmlFor="acc-otp" className="block font-medium text-dark-text mb-1">
+                    6-Digit Verification Code
+                  </label>
+                  <input
+                    id="acc-otp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={8}
+                    required
+                    placeholder="123456"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-dark-bg border border-dark-border text-dark-text font-mono text-base tracking-[0.3em] text-center"
+                  />
+                </div>
+                <button type="submit" disabled={busy} className="btn btn-primary w-full">
+                  <BadgeCheck className="w-3.5 h-3.5" />
+                  {busy ? 'Verifying...' : 'Verify & Sign In'}
+                </button>
+              </form>
+
+              <div className="pt-3 border-t border-dark-border flex flex-wrap items-center justify-between gap-2">
+                <span className="text-dark-muted">Didn&apos;t receive it?</span>
+                <button
+                  type="button"
+                  disabled={busy || resendCooldown > 0}
+                  onClick={handleResendVerification}
+                  className="btn btn-ghost btn-sm disabled:opacity-50"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  {resendCooldown > 0
+                    ? `Resend in ${resendCooldown}s`
+                    : 'Resend verification email'}
+                </button>
+              </div>
+            </div>
+          ) : !sessionUser && authView === 'forgot_password' ? (
+            <form onSubmit={handleForgotPassword} className="panel p-6 space-y-4 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold text-dark-text flex items-center gap-2">
+                  <KeyRound className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                  Reset Password
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthView('signin');
+                    setFeedback(null);
+                  }}
+                  className="text-dark-muted hover:text-dark-text inline-flex items-center gap-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Sign in
+                </button>
+              </div>
+              <p className="text-dark-secondary leading-relaxed">
+                Enter your account email address and we&apos;ll send you a free password recovery link.
+              </p>
+              <div>
+                <label htmlFor="acc-reset-email" className="block font-medium text-dark-text mb-1">
+                  Email address
+                </label>
+                <input
+                  id="acc-reset-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-dark-text"
+                />
+              </div>
+              <button type="submit" disabled={busy} className="btn btn-primary w-full">
+                {busy ? 'Sending...' : 'Send password reset link'}
+              </button>
+            </form>
           ) : !sessionUser ? (
             <div className="panel p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold text-dark-text flex items-center gap-2">
                   <User className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  {authMode === 'signin' ? 'Sign In' : 'Create Optional Account'}
+                  {authView === 'signin' ? 'Sign In' : 'Create Optional Account'}
                 </h3>
                 <div className="flex rounded-full p-0.5 bg-dark-bg border border-dark-border text-[11px] font-mono">
                   <button
                     type="button"
-                    onClick={() => setAuthMode('signin')}
+                    onClick={() => {
+                      setAuthView('signin');
+                      setFeedback(null);
+                    }}
                     className={`px-3 py-1 rounded-full transition-colors ${
-                      authMode === 'signin' ? 'bg-dark-card text-dark-text font-semibold' : 'text-dark-muted'
+                      authView === 'signin'
+                        ? 'bg-dark-card text-dark-text font-semibold'
+                        : 'text-dark-muted'
                     }`}
                   >
                     Sign in
@@ -347,9 +796,14 @@ export default function UserAccountPortal() {
                   {allowSignups && (
                     <button
                       type="button"
-                      onClick={() => setAuthMode('signup')}
+                      onClick={() => {
+                        setAuthView('signup');
+                        setFeedback(null);
+                      }}
                       className={`px-3 py-1 rounded-full transition-colors ${
-                        authMode === 'signup' ? 'bg-dark-card text-dark-text font-semibold' : 'text-dark-muted'
+                        authView === 'signup'
+                          ? 'bg-dark-card text-dark-text font-semibold'
+                          : 'text-dark-muted'
                       }`}
                     >
                       Register
@@ -364,7 +818,7 @@ export default function UserAccountPortal() {
                 </p>
               ) : (
                 <form onSubmit={handleAuthSubmit} className="space-y-4 text-xs">
-                  {authMode === 'signup' && (
+                  {authView === 'signup' && (
                     <div>
                       <label htmlFor="acc-name" className="block font-medium text-dark-text mb-1">
                         Display name
@@ -395,15 +849,29 @@ export default function UserAccountPortal() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="acc-pass" className="block font-medium text-dark-text mb-1">
-                      Password
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="acc-pass" className="block font-medium text-dark-text">
+                        Password
+                      </label>
+                      {authView === 'signin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthView('forgot_password');
+                            setFeedback(null);
+                          }}
+                          className="text-[11px] text-dark-muted hover:text-dark-text underline"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
                     <input
                       id="acc-pass"
                       type="password"
                       required
                       minLength={6}
-                      autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'}
+                      autoComplete={authView === 'signin' ? 'current-password' : 'new-password'}
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -414,19 +882,33 @@ export default function UserAccountPortal() {
                     <Sparkles className="w-3.5 h-3.5" />
                     {busy
                       ? 'Please wait...'
-                      : authMode === 'signin'
+                      : authView === 'signin'
                         ? 'Sign in & sync tools'
                         : 'Create free account'}
                   </button>
+                  {authView === 'signup' && (
+                    <p className="text-[11px] text-dark-muted text-center">
+                      We&apos;ll send a quick 6-digit verification code to confirm your email.
+                    </p>
+                  )}
                 </form>
               )}
             </div>
           ) : (
             <form onSubmit={handleUpdateProfile} className="panel p-6 space-y-4 text-xs">
-              <h3 className="text-base font-semibold text-dark-text flex items-center gap-2">
-                <User className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                Profile Settings
-              </h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold text-dark-text flex items-center gap-2">
+                  <User className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                  Profile Settings
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAuthView('reset_password')}
+                  className="text-[11px] text-dark-muted hover:text-dark-text underline"
+                >
+                  Change password
+                </button>
+              </div>
               <div>
                 <label htmlFor="prof-name" className="block font-medium text-dark-text mb-1">
                   Display name
@@ -439,15 +921,25 @@ export default function UserAccountPortal() {
                   className="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-dark-text"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
                 <div className="p-3 rounded-xl bg-dark-bg border border-dark-border">
-                  <span className="text-dark-muted block">Status</span>
+                  <span className="text-dark-muted block">Account</span>
                   <span className="font-mono font-semibold text-emerald-500 uppercase">
                     {profile?.status || 'active'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-dark-bg border border-dark-border">
-                  <span className="text-dark-muted block">Saved Favorites</span>
+                  <span className="text-dark-muted block">Email</span>
+                  <span
+                    className={`font-mono font-semibold uppercase ${
+                      isEmailVerified ? 'text-emerald-500' : 'text-amber-400'
+                    }`}
+                  >
+                    {isEmailVerified ? 'verified' : 'pending'}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-dark-bg border border-dark-border">
+                  <span className="text-dark-muted block">Favorites</span>
                   <span className="font-mono font-semibold text-dark-text">{favorites.length}</span>
                 </div>
               </div>
@@ -473,7 +965,9 @@ export default function UserAccountPortal() {
             <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-dark-bg border border-dark-border cursor-pointer">
               <div>
                 <div className="font-medium text-dark-text">Opt out of usage telemetry</div>
-                <div className="text-[11px] text-dark-muted">Disables anonymous analytics events from this browser</div>
+                <div className="text-[11px] text-dark-muted">
+                  Disables anonymous analytics events from this browser
+                </div>
               </div>
               <input
                 type="checkbox"
@@ -502,7 +996,11 @@ export default function UserAccountPortal() {
                 <Heart className="w-4 h-4" style={{ color: 'var(--accent)' }} />
                 Saved Favorite Tools ({favorites.length})
               </h3>
-              <a href="/tools/" className="text-xs font-mono hover:underline" style={{ color: 'var(--accent)' }}>
+              <a
+                href="/tools/"
+                className="text-xs font-mono hover:underline"
+                style={{ color: 'var(--accent)' }}
+              >
                 Browse all tools →
               </a>
             </div>
@@ -530,7 +1028,9 @@ export default function UserAccountPortal() {
                           {tool.name}
                           <ExternalLink className="w-3 h-3 text-dark-muted" />
                         </div>
-                        <p className="text-[11px] text-dark-secondary line-clamp-1">{tool.shortDescription}</p>
+                        <p className="text-[11px] text-dark-secondary line-clamp-1">
+                          {tool.shortDescription}
+                        </p>
                       </a>
                       <button
                         type="button"
@@ -573,7 +1073,9 @@ export default function UserAccountPortal() {
                         <div>
                           <div className="font-medium text-dark-text">{tool?.name || item.slug}</div>
                           {item.action && (
-                            <div className="text-[11px] text-dark-muted font-mono">Action: {item.action}</div>
+                            <div className="text-[11px] text-dark-muted font-mono">
+                              Action: {item.action}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -593,7 +1095,9 @@ export default function UserAccountPortal() {
 
             {sessionUser && cloudEvents.length > 0 && (
               <div className="space-y-2 pt-2">
-                <div className="mono-label">Synced Account Event Log (Last {cloudEvents.length})</div>
+                <div className="mono-label">
+                  Synced Account Event Log (Last {cloudEvents.length})
+                </div>
                 <div className="max-h-56 overflow-y-auto divide-y divide-dark-border rounded-xl bg-dark-bg border border-dark-border text-[11px]">
                   {cloudEvents.map((ev) => (
                     <div key={ev.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
@@ -606,7 +1110,10 @@ export default function UserAccountPortal() {
                         </span>
                       </div>
                       <span className="text-dark-muted font-mono">
-                        {new Date(ev.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(ev.created_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </span>
                     </div>
                   ))}

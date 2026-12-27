@@ -13,10 +13,12 @@ import CmsStudioTab from '../../src/features/admin/tabs/CmsStudioTab';
 import FeedbackAuditTab from '../../src/features/admin/tabs/FeedbackAuditTab';
 import ToolsConfigTab from '../../src/features/admin/tabs/ToolsConfigTab';
 import UsersRolesTab from '../../src/features/admin/tabs/UsersRolesTab';
+import UserAccountPortal from '../../src/features/account/UserAccountPortal';
 import {
   DEFAULT_GLOBAL_SETTINGS,
   type TrackingEventRow,
   type TrackingSessionRow,
+  type UserProfileRow,
 } from '../../src/lib/supabase/client';
 
 describe('User Tracking Parser & Privacy Helpers', () => {
@@ -308,16 +310,55 @@ describe('Admin Analytics Summary Engine', () => {
     );
     expect(toolsHtml).toContain('Dynamic Tool Registry');
 
+    const sampleUsers: UserProfileRow[] = [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        email: 'verified@fixlanka.com',
+        display_name: 'Verified User',
+        avatar_url: null,
+        status: 'active',
+        email_verified: true,
+        email_verified_at: '2026-12-27T06:00:00Z',
+        favorite_tools: ['image-compressor'],
+        recent_tools: [],
+        preferences: {},
+        tool_runs_count: 4,
+        last_seen_at: '2026-12-27T06:00:00Z',
+        created_at: '2026-12-27T05:00:00Z',
+        updated_at: '2026-12-27T06:00:00Z',
+      },
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        email: 'pending@fixlanka.com',
+        display_name: 'Pending User',
+        avatar_url: null,
+        status: 'active',
+        email_verified: false,
+        email_verified_at: null,
+        favorite_tools: [],
+        recent_tools: [],
+        preferences: {},
+        tool_runs_count: 0,
+        last_seen_at: '2026-12-27T06:00:00Z',
+        created_at: '2026-12-27T05:30:00Z',
+        updated_at: '2026-12-27T05:30:00Z',
+      },
+    ];
+
     const usersHtml = renderToStaticMarkup(
       React.createElement(UsersRolesTab, {
         supabase: null,
         actor,
         adminRole: 'super_admin',
-        users: [],
+        users: sampleUsers,
         admins: [],
         onReload: noop,
       })
     );
-    expect(usersHtml).toContain('Registered Workspace Users');
+    expect(usersHtml).toContain('2 total · 1 verified');
+    expect(usersHtml).toContain('pending email');
+
+    const accountHtml = renderToStaticMarkup(React.createElement(UserAccountPortal));
+    expect(accountHtml).toContain('Your FixLanka Workspace');
   });
 });

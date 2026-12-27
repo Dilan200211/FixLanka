@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  BadgeCheck,
   Ban,
   CheckCircle2,
+  MailWarning,
   Search,
   Shield,
   ShieldAlert,
@@ -36,7 +38,9 @@ export default function UsersRolesTab({
   onReload: () => Promise<void>;
 }) {
   const [userSearch, setUserSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'verified' | 'unverified' | 'active' | 'suspended'
+  >('all');
   const [newAdminUuid, setNewAdminUuid] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminName, setNewAdminName] = useState('');
@@ -47,10 +51,18 @@ export default function UsersRolesTab({
   const canManageRoles = isFullAdmin(adminRole);
   const adminMap = useMemo(() => new Map(admins.map((a) => [a.user_id, a])), [admins]);
 
+  const verifiedUsersCount = useMemo(
+    () => users.filter((u) => Boolean(u.email_verified)).length,
+    [users]
+  );
+
   const filteredUsers = useMemo(() => {
     const q = userSearch.toLowerCase().trim();
     return users.filter((u) => {
-      if (statusFilter !== 'all' && u.status !== statusFilter) return false;
+      if (statusFilter === 'active' && u.status !== 'active') return false;
+      if (statusFilter === 'suspended' && u.status !== 'suspended') return false;
+      if (statusFilter === 'verified' && !u.email_verified) return false;
+      if (statusFilter === 'unverified' && u.email_verified) return false;
       if (!q) return true;
       return (
         u.email.toLowerCase().includes(q) ||
@@ -193,7 +205,7 @@ export default function UsersRolesTab({
           <div>
             <h2 className="text-base font-semibold text-dark-text flex items-center gap-2">
               <Users className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-              Registered Workspace Users ({users.length})
+              Registered Workspace Users ({users.length} total · {verifiedUsersCount} verified)
             </h2>
             <p className="text-xs text-dark-muted mt-0.5">
               Users who created optional accounts at /account/ to sync favorite tools and usage history
@@ -213,10 +225,18 @@ export default function UsersRolesTab({
             </div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'suspended')}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as 'all' | 'verified' | 'unverified' | 'active' | 'suspended'
+                )
+              }
               className="px-3 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-xs text-dark-text"
             >
-              <option value="all">All statuses</option>
+              <option value="all">All users ({users.length})</option>
+              <option value="verified">Email Verified ({verifiedUsersCount})</option>
+              <option value="unverified">
+                Pending Email ({Math.max(0, users.length - verifiedUsersCount)})
+              </option>
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
             </select>
@@ -257,6 +277,24 @@ export default function UsersRolesTab({
                         >
                           {u.status}
                         </span>
+                        {u.email_verified ? (
+                          <span
+                            title={
+                              u.email_verified_at
+                                ? `Verified ${new Date(u.email_verified_at).toLocaleString()}`
+                                : 'Email verified'
+                            }
+                            className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 inline-flex items-center gap-1 uppercase"
+                          >
+                            <BadgeCheck className="w-3 h-3" />
+                            verified
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-400 inline-flex items-center gap-1 uppercase">
+                            <MailWarning className="w-3 h-3" />
+                            pending email
+                          </span>
+                        )}
                         {staffRole && (
                           <span
                             className="px-2 py-0.5 rounded bg-dark-bg border border-dark-border uppercase"

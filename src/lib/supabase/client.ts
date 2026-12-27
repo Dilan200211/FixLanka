@@ -67,6 +67,8 @@ export interface UserProfileRow {
   display_name: string;
   avatar_url: string | null;
   status: 'active' | 'suspended';
+  email_verified?: boolean;
+  email_verified_at?: string | null;
   favorite_tools: string[];
   recent_tools: RecentToolEntry[];
   preferences: {

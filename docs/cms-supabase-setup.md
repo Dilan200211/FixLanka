@@ -13,6 +13,7 @@ FixLanka Tools includes an enterprise **Supabase Control Center (`/admin/`)**, p
       - **First-Party Telemetry** (`public.tracking_sessions`, `public.tracking_events`, and the `public.ingest_tracking_event` `SECURITY DEFINER` RPC so visitors can write events without reading other visitors' sessions).
       - **Dynamic Tool Registry & Site Config** (`public.tool_overrides` and `public.site_settings` for live announcement banners, maintenance mode, and per-tool notices/badges).
       - **Feedback Inbox & Immutable Audit Log** (`public.contact_submissions` and `public.admin_audit_logs`).
+   4. `supabase/migrations/004_email_verification.sql` — Syncs `auth.users.email_confirmed_at` to `public.user_profiles` (`email_verified` & `email_verified_at`) for user & admin verification badges. See [docs/email-verification-setup.md](./email-verification-setup.md) for \$0 Custom SMTP (Resend/Brevo) and branded HTML templates.
 
 ## 2. Grant Yourself `super_admin` Access
 1. Sign up at `/account/` or create a user in **Supabase → Authentication → Users**.
