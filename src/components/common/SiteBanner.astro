@@ -1,0 +1,96 @@
+---
+---
+
+<div
+  id="fl-site-banner"
+  class="hidden w-full px-3 sm:px-5 pt-2.5"
+  role="region"
+  aria-label="Site announcement"
+>
+  <div
+    id="fl-site-banner-inner"
+    class="max-w-6xl mx-auto px-4 py-2 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-3"
+  >
+    <div class="flex items-center gap-2.5">
+      <span id="fl-site-banner-dot" class="dot flex-shrink-0"></span>
+      <span id="fl-site-banner-text" class="text-dark-text font-medium"></span>
+      <a
+        id="fl-site-banner-link"
+        href="/"
+        class="hidden font-mono text-[11px] uppercase tracking-wider underline underline-offset-4"
+        style="color: var(--accent);"
+      ></a>
+    </div>
+    <button
+      id="fl-site-banner-close"
+      type="button"
+      aria-label="Dismiss announcement"
+      class="text-dark-muted hover:text-dark-text p-1 rounded"
+    >
+      ✕
+    </button>
+  </div>
+</div>
+
+<script>
+  import { fetchGlobalSiteSettings, initAutoTracking } from '../../lib/analytics/tracker';
+
+  initAutoTracking();
+
+  (async () => {
+    if (window.location.pathname.startsWith('/admin')) return;
+    const settings = await fetchGlobalSiteSettings();
+    const wrap = document.getElementById('fl-site-banner');
+    const inner = document.getElementById('fl-site-banner-inner');
+    const textEl = document.getElementById('fl-site-banner-text');
+    const linkEl = document.getElementById('fl-site-banner-link') as HTMLAnchorElement | null;
+    const closeBtn = document.getElementById('fl-site-banner-close');
+
+    if (!wrap || !inner || !textEl || !linkEl || !closeBtn) return;
+
+    const isMaint = settings.maintenance_mode && settings.maintenance_message?.trim();
+    const isAnnounce = settings.announcement_enabled && settings.announcement_text?.trim();
+
+    if (!isMaint && !isAnnounce) return;
+
+    const message = isMaint
+      ? settings.maintenance_message.trim()
+      : settings.announcement_text.trim();
+    const dismissKey = `fl_banner_dismissed_${btoa(encodeURIComponent(message)).slice(0, 24)}`;
+
+    if (!isMaint && sessionStorage.getItem(dismissKey) === '1') {
+      return;
+    }
+
+    textEl.textContent = message;
+
+    const variant = isMaint ? 'warning' : settings.announcement_variant || 'accent';
+    if (variant === 'warning') {
+      inner.className =
+        'max-w-6xl mx-auto px-4 py-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 text-xs flex flex-wrap items-center justify-between gap-3';
+    } else if (variant === 'info') {
+      inner.className =
+        'max-w-6xl mx-auto px-4 py-2 rounded-2xl border border-sky-500/35 bg-sky-500/10 text-xs flex flex-wrap items-center justify-between gap-3';
+    } else {
+      inner.className =
+        'max-w-6xl mx-auto px-4 py-2 rounded-2xl border border-dark-border-strong bg-dark-card text-xs flex flex-wrap items-center justify-between gap-3';
+    }
+
+    if (!isMaint && settings.announcement_link_url?.trim()) {
+      linkEl.href = settings.announcement_link_url.trim();
+      linkEl.textContent = (settings.announcement_link_label || 'Learn more').trim() + ' →';
+      linkEl.classList.remove('hidden');
+    }
+
+    wrap.classList.remove('hidden');
+
+    closeBtn.addEventListener('click', () => {
+      wrap.classList.add('hidden');
+      try {
+        sessionStorage.setItem(dismissKey, '1');
+      } catch {
+        // ignore
+      }
+    });
+  })();
+</script>

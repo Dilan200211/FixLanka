@@ -376,9 +376,11 @@ const schemaData = [
 </style>
 
 <script>
+  import { trackEvent } from '../lib/analytics/tracker';
+
   const articleEl = document.querySelector('[data-blog-slug]');
   const slug = articleEl?.getAttribute('data-blog-slug');
-  if (slug && typeof window !== 'undefined' && typeof (window as unknown as { gtag?: Function }).gtag === 'function') {
+  if (slug && typeof window !== 'undefined') {
     let tracked = false;
     const onScroll = () => {
       if (tracked) return;
@@ -386,9 +388,7 @@ const schemaData = [
       const progress = (window.innerHeight - rect.top) / Math.max(1, rect.height);
       if (progress >= 0.75) {
         tracked = true;
-        (window as unknown as { gtag: Function }).gtag('event', 'article_read', {
-          article_slug: slug,
-        });
+        trackEvent('article_read', { articleSlug: slug });
         window.removeEventListener('scroll', onScroll);
       }
     };

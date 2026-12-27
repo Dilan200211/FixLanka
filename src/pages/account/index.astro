@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import UserAccountPortal from '../../features/account/UserAccountPortal';
+---
+
+<BaseLayout
+  title="My Workspace & Privacy — FixLanka Tools"
+  description="Manage your saved favorite tools, recent local tool history, optional cloud sync account, and telemetry preferences on FixLanka Tools."
+  canonicalUrl="https://fixlanka.com/account/"
+  noindex={true}
+>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <h1 class="sr-only">FixLanka Workspace &amp; Account</h1>
+    <UserAccountPortal client:only="react" />
+  </div>
+</BaseLayout>

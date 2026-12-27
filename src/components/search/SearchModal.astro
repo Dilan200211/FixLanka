@@ -114,6 +114,8 @@ const searchIndex = TOOLS.map((t) => ({
 </div>
 
 <script>
+  import { trackEvent } from '../../lib/analytics/tracker';
+
   interface SearchTool {
     slug: string;
     name: string;
@@ -133,6 +135,7 @@ const searchIndex = TOOLS.map((t) => ({
   if (indexEl && trigger && backdrop && panel && input && closeBtn && resultsEl) {
     const tools: SearchTool[] = JSON.parse(indexEl.textContent || '[]');
     let isOpen = false;
+    let searchTimer: number | undefined;
 
     const createResultNode = (tool: SearchTool) => {
       const a = document.createElement('a');
@@ -223,7 +226,27 @@ const searchIndex = TOOLS.map((t) => ({
     closeBtn.addEventListener('click', () => setOpen(false));
     backdrop.addEventListener('click', () => setOpen(false));
     panel.addEventListener('click', (e) => e.stopPropagation());
-    input.addEventListener('input', () => renderResults(input.value));
+    input.addEventListener('input', () => {
+      renderResults(input.value);
+      window.clearTimeout(searchTimer);
+      const q = input.value.trim();
+      if (q.length >= 2) {
+        searchTimer = window.setTimeout(() => {
+          const matches = tools.filter(
+            (t) =>
+              t.name.toLowerCase().includes(q.toLowerCase()) ||
+              t.shortDescription.toLowerCase().includes(q.toLowerCase()) ||
+              t.keywords.some((k) => k.toLowerCase().includes(q.toLowerCase())) ||
+              t.category.toLowerCase().includes(q.toLowerCase())
+          );
+          trackEvent('search_query', {
+            searchQuery: q,
+            searchResultsCount: matches.length,
+            metadata: { source: 'modal' },
+          });
+        }, 700);
+      }
+    });
 
     window.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {

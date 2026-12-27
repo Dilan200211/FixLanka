@@ -31,9 +31,15 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
-# Keep /admin/ out of search indexes and caches
+# Keep /admin/ and /account/ out of search indexes and caches
 [[headers]]
   for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "private, no-store"
+
+[[headers]]
+  for = "/account/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "private, no-store"

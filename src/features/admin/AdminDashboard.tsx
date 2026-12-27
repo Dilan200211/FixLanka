@@ -1,79 +1,104 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
+  BarChart3,
+  FileText,
+  Inbox,
+  Lock,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+  Sliders,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
+import {
+  DEFAULT_GLOBAL_SETTINGS,
   getSupabaseClient,
   isSupabaseConfigured,
-  type ArticleStatus,
+  type AdminAuditLogRow,
+  type AdminRole,
+  type CmsAdminRow,
+  type ContactSubmissionRow,
+  type GlobalSiteSettings,
   type SupabaseArticleRow,
+  type ToolOverrideRow,
+  type TrackingEventRow,
+  type TrackingSessionRow,
+  type UserProfileRow,
 } from '../../lib/supabase/client';
-import { BLOG_CATEGORIES } from '../../data/blogCategories';
-import { CATEGORY_LIST } from '../../data/categories';
-import { TOOLS } from '../../data/tools';
+import {
+  computeAnalyticsSummary,
+  getRangeCutoffIso,
+  type DateRangeKey,
+} from './adminUtils';
+import OverviewAnalyticsTab from './tabs/OverviewAnalyticsTab';
+import LiveSessionsTab from './tabs/LiveSessionsTab';
+import ToolFunnelsTab from './tabs/ToolFunnelsTab';
+import UsersRolesTab from './tabs/UsersRolesTab';
+import ToolsConfigTab from './tabs/ToolsConfigTab';
+import CmsStudioTab from './tabs/CmsStudioTab';
+import FeedbackAuditTab from './tabs/FeedbackAuditTab';
 
-const EMPTY_FORM = {
-  id: '',
-  title: '',
-  slug: '',
-  seo_title: '',
-  meta_description: '',
-  excerpt: '',
-  body_markdown: '',
-  status: 'draft' as ArticleStatus,
-  category_slug: BLOG_CATEGORIES[0].slug,
-  author_id: 'dilan-vinod',
-  tags_csv: '',
-  featured_image: '/blog-covers/default.svg',
-  image_alt: '',
-  canonical_url: '',
-  noindex: false,
-  related_tools: [] as string[],
-  related_articles_csv: '',
-  scheduled_for: '',
-};
-
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-}
+type AdminTabId =
+  | 'overview'
+  | 'sessions'
+  | 'funnels'
+  | 'users'
+  | 'tools'
+  | 'cms'
+  | 'feedback';
 
 export default function AdminDashboard() {
-  const [tab, setTab] = useState<'cms' | 'seo'>('cms');
+  const supabase = useMemo(() => getSupabaseClient(), []);
+
+  const [tab, setTab] = useState<AdminTabId>('overview');
+  const [range, setRange] = useState<DateRangeKey>('7d');
+  const [autoRefresh, setAutoRefresh] = useState(false);
+
+  // Auth & RBAC state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authChecked, setAuthChecked] = useState(false);
   const [sessionUser, setSessionUser] = useState<{ id: string; email: string } | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminRole, setAdminRole] = useState<string | null>(null);
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
   const [authError, setAuthError] = useState('');
-  const [cmsStatusMsg, setCmsStatusMsg] = useState('');
-  const [articles, setArticles] = useState<SupabaseArticleRow[]>([]);
-  const [sitemapUrlCount, setSitemapUrlCount] = useState<number | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [showPreview, setShowPreview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
-  const supabase = useMemo(() => getSupabaseClient(), []);
+  // Loaded Datasets
+  const [sessions, setSessions] = useState<TrackingSessionRow[]>([]);
+  const [events, setEvents] = useState<TrackingEventRow[]>([]);
+  const [users, setUsers] = useState<UserProfileRow[]>([]);
+  const [admins, setAdmins] = useState<CmsAdminRow[]>([]);
+  const [toolOverrides, setToolOverrides] = useState<ToolOverrideRow[]>([]);
+  const [siteSettings, setSiteSettings] = useState<GlobalSiteSettings>(DEFAULT_GLOBAL_SETTINGS);
+  const [articles, setArticles] = useState<SupabaseArticleRow[]>([]);
+  const [submissions, setSubmissions] = useState<ContactSubmissionRow[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogRow[]>([]);
+  const [sitemapUrlCount, setSitemapUrlCount] = useState<number | null>(null);
 
-  const verifyAdminRole = async (userId: string) => {
-    if (!supabase) return;
-    const { data, error } = await supabase
-      .from('cms_admins')
-      .select('role')
-      .eq('user_id', userId)
-      .maybeSingle();
+  const verifyAdminRole = useCallback(
+    async (userId: string) => {
+      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('cms_admins')
+        .select('role')
+        .eq('user_id', userId)
+        .maybeSingle();
 
-    if (error || !data) {
-      setIsAdmin(false);
-      setAdminRole(null);
-      return;
-    }
-    setIsAdmin(true);
-    setAdminRole(data.role);
-  };
+      if (error || !data) {
+        setIsAdmin(false);
+        setAdminRole(null);
+        return;
+      }
+      setIsAdmin(true);
+      setAdminRole(data.role as AdminRole);
+    },
+    [supabase]
+  );
 
   useEffect(() => {
     if (!supabase) {
@@ -102,7 +127,6 @@ export default function AdminDashboard() {
         setSessionUser(null);
         setIsAdmin(false);
         setAdminRole(null);
-        setArticles([]);
       }
       setAuthChecked(true);
     });
@@ -110,26 +134,71 @@ export default function AdminDashboard() {
     return () => {
       listener.subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, [supabase, verifyAdminRole]);
 
-  const loadSupabaseArticles = async () => {
+  const loadAllAdminData = useCallback(async () => {
     if (!supabase || !isAdmin) return;
-    setBusy(true);
-    const { data, error } = await supabase
-      .from('articles')
+    setRefreshing(true);
+    const cutoff = getRangeCutoffIso(range);
+
+    let sessionsQuery = supabase
+      .from('tracking_sessions')
       .select('*')
-      .order('updated_at', { ascending: false });
-    setBusy(false);
-    if (error) {
-      setCmsStatusMsg(`Error loading articles: ${error.message}`);
-      return;
+      .order('last_seen_at', { ascending: false })
+      .limit(1500);
+    if (cutoff) sessionsQuery = sessionsQuery.gte('last_seen_at', cutoff);
+
+    let eventsQuery = supabase
+      .from('tracking_events')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(4000);
+    if (cutoff) eventsQuery = eventsQuery.gte('created_at', cutoff);
+
+    const [
+      sessionsRes,
+      eventsRes,
+      usersRes,
+      adminsRes,
+      overridesRes,
+      settingsRes,
+      articlesRes,
+      submissionsRes,
+      auditRes,
+    ] = await Promise.all([
+      sessionsQuery,
+      eventsQuery,
+      supabase.from('user_profiles').select('*').order('last_seen_at', { ascending: false }).limit(500),
+      supabase.from('cms_admins').select('*').order('created_at', { ascending: true }),
+      supabase.from('tool_overrides').select('*'),
+      supabase.from('site_settings').select('value_json').eq('key', 'global').maybeSingle(),
+      supabase.from('articles').select('*').order('updated_at', { ascending: false }),
+      supabase.from('contact_submissions').select('*').order('created_at', { ascending: false }).limit(250),
+      supabase.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(250),
+    ]);
+
+    if (sessionsRes.data) setSessions(sessionsRes.data as TrackingSessionRow[]);
+    if (eventsRes.data) setEvents(eventsRes.data as TrackingEventRow[]);
+    if (usersRes.data) setUsers(usersRes.data as UserProfileRow[]);
+    if (adminsRes.data) setAdmins(adminsRes.data as CmsAdminRow[]);
+    if (overridesRes.data) setToolOverrides(overridesRes.data as ToolOverrideRow[]);
+    if (settingsRes.data?.value_json) {
+      setSiteSettings({
+        ...DEFAULT_GLOBAL_SETTINGS,
+        ...(settingsRes.data.value_json as Partial<GlobalSiteSettings>),
+      });
     }
-    setArticles((data as SupabaseArticleRow[]) ?? []);
-  };
+    if (articlesRes.data) setArticles(articlesRes.data as SupabaseArticleRow[]);
+    if (submissionsRes.data) setSubmissions(submissionsRes.data as ContactSubmissionRow[]);
+    if (auditRes.data) setAuditLogs(auditRes.data as AdminAuditLogRow[]);
+
+    setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    setRefreshing(false);
+  }, [supabase, isAdmin, range]);
 
   useEffect(() => {
     if (sessionUser && isAdmin && supabase) {
-      loadSupabaseArticles();
+      loadAllAdminData();
       fetch('/sitemap.xml')
         .then((r) => (r.ok ? r.text() : ''))
         .then((xml) => {
@@ -138,7 +207,20 @@ export default function AdminDashboard() {
         })
         .catch(() => {});
     }
-  }, [sessionUser, isAdmin, supabase]);
+  }, [sessionUser, isAdmin, supabase, loadAllAdminData]);
+
+  useEffect(() => {
+    if (!autoRefresh || !isAdmin) return;
+    const timer = window.setInterval(() => {
+      loadAllAdminData();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [autoRefresh, isAdmin, loadAllAdminData]);
+
+  const analyticsSummary = useMemo(
+    () => computeAnalyticsSummary(sessions, events, range),
+    [sessions, events, range]
+  );
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,122 +239,60 @@ export default function AdminDashboard() {
     await supabase.auth.signOut();
     setSessionUser(null);
     setIsAdmin(false);
-    setArticles([]);
-  };
-
-  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !supabase || !isAdmin) return;
-    setBusy(true);
-    setCmsStatusMsg('');
-    const ext = file.name.split('.').pop() || 'png';
-    const path = `covers/${Date.now()}-${slugify(file.name.replace(/\.[^.]+$/, ''))}.${ext}`;
-    const { error } = await supabase.storage.from('blog-images').upload(path, file, { upsert: true });
-    if (error) {
-      setBusy(false);
-      setCmsStatusMsg(`Image upload failed: ${error.message}`);
-      return;
-    }
-    const { data } = supabase.storage.from('blog-images').getPublicUrl(path);
-    setForm((prev) => ({ ...prev, featured_image: data.publicUrl }));
-    setBusy(false);
-    setCmsStatusMsg('Featured image uploaded to Supabase Storage.');
-  };
-
-  const handleSaveArticle = async (overrideStatus?: ArticleStatus) => {
-    if (!supabase || !isAdmin) return;
-    setBusy(true);
-    setCmsStatusMsg('');
-    const targetStatus = overrideStatus ?? form.status;
-    const payload = {
-      title: form.title.trim(),
-      slug: (form.slug || slugify(form.title)).trim(),
-      seo_title: form.seo_title.trim() || null,
-      meta_description: form.meta_description.trim(),
-      excerpt: form.excerpt.trim(),
-      body_markdown: form.body_markdown,
-      status: targetStatus,
-      category_slug: form.category_slug,
-      author_id: form.author_id,
-      tags: form.tags_csv
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      featured_image: form.featured_image.trim() || '/blog-covers/default.svg',
-      image_alt: form.image_alt.trim() || form.title.trim(),
-      canonical_url: form.canonical_url.trim() || null,
-      noindex: form.noindex,
-      related_tools: form.related_tools,
-      related_articles: form.related_articles_csv
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      scheduled_for: form.scheduled_for ? new Date(form.scheduled_for).toISOString() : null,
-      published_at: targetStatus === 'published' ? new Date().toISOString() : null,
-    };
-
-    const res = form.id
-      ? await supabase.from('articles').update(payload).eq('id', form.id).select().single()
-      : await supabase.from('articles').insert(payload).select().single();
-
-    setBusy(false);
-    if (res.error) {
-      setCmsStatusMsg(`Save failed: ${res.error.message}`);
-      return;
-    }
-    setCmsStatusMsg(`Saved "${payload.title}" (${targetStatus}).`);
-    setForm(EMPTY_FORM);
-    await loadSupabaseArticles();
-  };
-
-  const handleDeleteArticle = async (id: string) => {
-    if (!supabase || !isAdmin || !confirm('Delete this article permanently?')) return;
-    setBusy(true);
-    const { error } = await supabase.from('articles').delete().eq('id', id);
-    setBusy(false);
-    if (error) {
-      setCmsStatusMsg(`Delete failed: ${error.message}`);
-      return;
-    }
-    setCmsStatusMsg('Article deleted.');
-    await loadSupabaseArticles();
+    setAdminRole(null);
   };
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="max-w-md mx-auto p-6 rounded-2xl bg-dark-card border border-dark-border text-xs text-dark-secondary">
-        Authentication service is not configured for this build.
+      <div className="max-w-lg mx-auto panel p-6 space-y-3 text-xs">
+        <div className="flex items-center gap-2 font-semibold text-dark-text text-sm">
+          <Lock className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+          Supabase Credentials Required
+        </div>
+        <p className="text-dark-secondary leading-relaxed">
+          Configure <code className="font-mono">PUBLIC_SUPABASE_URL</code> and{' '}
+          <code className="font-mono">PUBLIC_SUPABASE_ANON_KEY</code> in your environment, then run{' '}
+          <code className="font-mono">supabase/migrations/001_blog_cms.sql</code> and{' '}
+          <code className="font-mono">003_tracking_accounts_admin.sql</code> to unlock User Tracking &amp; the Advanced Admin Control Center.
+        </p>
       </div>
     );
   }
 
   if (!authChecked) {
     return (
-      <div className="max-w-md mx-auto p-6 rounded-2xl bg-dark-card border border-dark-border text-xs text-dark-muted">
-        Checking authentication...
+      <div className="max-w-md mx-auto panel p-6 text-xs text-dark-muted text-center">
+        Verifying administrative credentials...
       </div>
     );
   }
 
-  // Gate 1: Unauthenticated users ONLY see the Sign-In form
+  // Gate 1: Unauthenticated visitors only see Sign In
   if (!sessionUser) {
     return (
       <form
         onSubmit={handleSignIn}
-        className="max-w-md mx-auto p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4 text-xs"
+        className="max-w-md mx-auto panel p-7 space-y-4 text-xs"
       >
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold text-dark-text">Admin Sign In</h2>
-          <p className="text-dark-muted">Sign in with an authorized FixLanka CMS account.</p>
+        <div className="space-y-1.5">
+          <span className="chip chip-accent">
+            <span className="dot" /> Restricted Control Center
+          </span>
+          <h2 className="text-xl font-semibold text-dark-text pt-1">FixLanka Admin Sign In</h2>
+          <p className="text-dark-muted">
+            Sign in with an authorized account listed in <code className="font-mono">public.cms_admins</code>.
+          </p>
         </div>
+
         {authError && (
-          <p className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400">
+          <p className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
             {authError}
           </p>
         )}
+
         <div>
           <label htmlFor="cms-email" className="block text-dark-text font-medium mb-1">
-            Email
+            Admin Email
           </label>
           <input
             id="cms-email"
@@ -281,9 +301,10 @@ export default function AdminDashboard() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
+            className="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-dark-text"
           />
         </div>
+
         <div>
           <label htmlFor="cms-password" className="block text-dark-text font-medium mb-1">
             Password
@@ -295,440 +316,254 @@ export default function AdminDashboard() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
+            className="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-dark-text"
           />
         </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
-        >
-          {busy ? 'Signing in...' : 'Sign in'}
+
+        <button type="submit" disabled={busy} className="btn btn-primary w-full">
+          {busy ? 'Authenticating...' : 'Sign In to Control Center'}
         </button>
       </form>
     );
   }
 
-  // Gate 2: Authenticated users not in public.cms_admins are blocked
+  // Gate 2: Signed-in non-admin users are blocked
   if (!isAdmin) {
     return (
-      <div className="max-w-md mx-auto p-6 rounded-2xl bg-dark-card border border-rose-500/30 space-y-4 text-xs">
-        <h2 className="text-base font-semibold text-dark-text">Access Denied</h2>
-        <p className="text-dark-secondary">
-          Signed in as <strong className="text-dark-text">{sessionUser.email}</strong>, which is not listed in{' '}
+      <div className="max-w-md mx-auto panel p-6 border-rose-500/30 space-y-4 text-xs">
+        <h2 className="text-base font-semibold text-dark-text">Administrative Access Denied</h2>
+        <p className="text-dark-secondary leading-relaxed">
+          Signed in as <strong className="text-dark-text">{sessionUser.email}</strong>, which is a regular workspace account and is not authorized in{' '}
           <code className="font-mono">public.cms_admins</code>.
         </p>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="px-4 py-2 rounded-lg border border-dark-border text-dark-text hover:bg-dark-raised"
-        >
-          Sign out
-        </button>
+        <div className="flex items-center gap-2">
+          <a href="/account/" className="btn btn-primary">
+            Go to My Workspace
+          </a>
+          <button type="button" onClick={handleSignOut} className="btn btn-ghost">
+            Sign out
+          </button>
+        </div>
       </div>
     );
   }
 
-  const filteredArticles =
-    statusFilter === 'all' ? articles : articles.filter((a) => a.status === statusFilter);
-  const publishedCmsCount = articles.filter((a) => a.status === 'published').length;
-  const draftCmsCount = articles.filter((a) => a.status === 'draft' || a.status === 'in_review').length;
+  const unreadInbox = submissions.filter((s) => s.status === 'new').length;
+  const liveCount = analyticsSummary.liveActiveSessions.length;
+
+  const navItems: {
+    id: AdminTabId;
+    label: string;
+    icon: React.ReactNode;
+    badge?: string | number;
+  }[] = [
+    { id: 'overview', label: 'Traffic Overview', icon: <BarChart3 className="w-4 h-4" /> },
+    {
+      id: 'sessions',
+      label: 'Live & Sessions',
+      icon: <Activity className="w-4 h-4" />,
+      badge: liveCount > 0 ? `${liveCount} live` : undefined,
+    },
+    { id: 'funnels', label: 'Tool Funnels & Errors', icon: <TrendingUp className="w-4 h-4" /> },
+    {
+      id: 'users',
+      label: 'Users & Team RBAC',
+      icon: <Users className="w-4 h-4" />,
+      badge: users.length || undefined,
+    },
+    {
+      id: 'tools',
+      label: 'Tools & Site Config',
+      icon: <Sliders className="w-4 h-4" />,
+      badge: toolOverrides.length > 0 ? toolOverrides.length : undefined,
+    },
+    {
+      id: 'cms',
+      label: 'Blog CMS & Media',
+      icon: <FileText className="w-4 h-4" />,
+      badge: articles.length || undefined,
+    },
+    {
+      id: 'feedback',
+      label: 'Inbox, SEO & Audit',
+      icon: <Inbox className="w-4 h-4" />,
+      badge: unreadInbox > 0 ? unreadInbox : undefined,
+    },
+  ];
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-dark-card border border-dark-border text-xs">
-        <div>
-          <h2 className="text-lg font-semibold text-dark-text">FixLanka Admin &amp; CMS</h2>
-          <p className="text-dark-muted">
-            Signed in as <strong className="text-dark-text">{sessionUser.email}</strong> ({adminRole})
-          </p>
+    <div className="space-y-6">
+      {/* Top Control Header */}
+      <header className="panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="flex items-center gap-3">
+          <div
+            className="w-10 h-10 rounded-xl bg-dark-bg border border-dark-border flex items-center justify-center"
+            style={{ color: 'var(--accent)' }}
+          >
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-semibold text-dark-text">
+                FixLanka Control Center
+              </h2>
+              <span className="chip chip-accent py-0.5 px-2.5 text-[10px]">
+                {adminRole}
+              </span>
+            </div>
+            <p className="text-dark-muted font-mono text-[11px]">
+              {sessionUser.email} {lastSyncedAt ? `• Synced ${lastSyncedAt}` : ''}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Global Time Window Selector */}
+          <div className="flex rounded-full p-0.5 bg-dark-bg border border-dark-border font-mono text-[11px]">
+            {(['24h', '7d', '30d', '90d', 'all'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRange(r)}
+                className={`px-2.5 py-1 rounded-full uppercase transition-colors ${
+                  range === r ? 'bg-dark-card text-dark-text font-semibold' : 'text-dark-muted hover:text-dark-text'
+                }`}
+                style={range === r ? { color: 'var(--accent)' } : undefined}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
-            onClick={() => {
-              setTab('cms');
-              setForm(EMPTY_FORM);
-            }}
-            className="px-3 py-1.5 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
+            disabled={refreshing}
+            onClick={loadAllAdminData}
+            className="btn btn-ghost btn-sm"
+            title="Refresh dashboard telemetry"
           >
-            New article
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
           </button>
+
           <button
             type="button"
             onClick={handleSignOut}
-            className="px-3 py-1.5 rounded-lg border border-dark-border text-dark-secondary hover:text-dark-text"
+            className="btn btn-ghost btn-sm"
           >
+            <LogOut className="w-3.5 h-3.5" />
             Sign out
           </button>
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-dark-border pb-3">
-        <button
-          type="button"
-          onClick={() => setTab('cms')}
-          className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
-            tab === 'cms'
-              ? 'bg-brand-600 text-white'
-              : 'bg-dark-card border border-dark-border text-dark-secondary hover:text-dark-text'
-          }`}
-        >
-          Supabase CMS ({articles.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('seo')}
-          className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
-            tab === 'seo'
-              ? 'bg-brand-600 text-white'
-              : 'bg-dark-card border border-dark-border text-dark-secondary hover:text-dark-text'
-          }`}
-        >
-          SEO Health Overview
-        </button>
-      </div>
+      {/* Main Layout: Responsive Sidebar + Module Workspace */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <aside className="xl:col-span-3 panel p-2.5 xl:sticky xl:top-20">
+          <nav className="flex xl:flex-col gap-1 overflow-x-auto" aria-label="Admin sections">
+            {navItems.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-dark-bg text-dark-text border border-dark-border-strong'
+                      : 'text-dark-secondary hover:text-dark-text hover:bg-dark-raised/50 border border-transparent'
+                  }`}
+                  style={active ? { color: 'var(--accent)' } : undefined}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <span className="px-2 py-0.5 rounded-full bg-dark-card border border-dark-border font-mono text-[10px] text-dark-text">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
 
-      {tab === 'seo' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-dark-card border border-dark-border">
-              <div className="text-xs text-dark-muted">Active Tools</div>
-              <div className="text-2xl font-semibold text-dark-text mt-1 tabular-nums">{TOOLS.length}</div>
-            </div>
-            <div className="p-4 rounded-xl bg-dark-card border border-dark-border">
-              <div className="text-xs text-dark-muted">Tool Categories</div>
-              <div className="text-2xl font-semibold text-dark-text mt-1 tabular-nums">{CATEGORY_LIST.length}</div>
-            </div>
-            <div className="p-4 rounded-xl bg-dark-card border border-dark-border">
-              <div className="text-xs text-dark-muted">Sitemap URLs</div>
-              <div className="text-2xl font-semibold text-dark-text mt-1 tabular-nums">
-                {sitemapUrlCount ?? '—'}
-              </div>
-            </div>
-            <div className="p-4 rounded-xl bg-dark-card border border-dark-border">
-              <div className="text-xs text-dark-muted">CMS Published / Drafts</div>
-              <div className="text-2xl font-semibold text-dark-text mt-1 tabular-nums">
-                {publishedCmsCount} / {draftCmsCount}
-              </div>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-xl bg-dark-card border border-dark-border text-xs text-dark-secondary space-y-2">
-            <h2 className="text-sm font-semibold text-dark-text">Build-Time SEO Validation</h2>
-            <p>
-              Run <code className="font-mono">npm run seo:audit</code> after building to check duplicate titles/descriptions, missing canonicals, broken internal links, orphan pages, missing image alt tags, and sitemap parity across all static pages.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {tab === 'cms' && (
-        <div className="space-y-6">
-          {cmsStatusMsg && (
-            <div className="p-3 rounded-lg bg-brand-500/10 border border-brand-500/20 text-xs text-brand-700 dark:text-brand-400">
-              {cmsStatusMsg}
-            </div>
+        <div className="xl:col-span-9 min-w-0">
+          {tab === 'overview' && (
+            <OverviewAnalyticsTab
+              summary={analyticsSummary}
+              sessions={sessions}
+              events={events}
+              registeredUsersCount={users.length}
+              range={range}
+            />
           )}
 
-          <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4 text-xs">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-dark-text">
-                {form.id ? 'Edit Article' : 'Create Article'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowPreview(!showPreview)}
-                className="px-3 py-1 rounded border border-dark-border text-dark-secondary"
-              >
-                {showPreview ? 'Edit Markdown' : 'Preview'}
-              </button>
-            </div>
+          {tab === 'sessions' && (
+            <LiveSessionsTab
+              supabase={supabase}
+              actor={sessionUser}
+              adminRole={adminRole}
+              sessions={sessions}
+              events={events}
+              liveSessions={analyticsSummary.liveActiveSessions}
+              users={users}
+              autoRefresh={autoRefresh}
+              onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
+              onRefresh={loadAllAdminData}
+            />
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-medium text-dark-text mb-1">H1 Title</label>
-                <input
-                  type="text"
-                  value={form.title}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      title: e.target.value,
-                      slug: p.id ? p.slug : slugify(e.target.value),
-                    }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-dark-text mb-1">URL Slug</label>
-                <input
-                  type="text"
-                  value={form.slug}
-                  onChange={(e) => setForm((p) => ({ ...p, slug: slugify(e.target.value) }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-dark-text mb-1">
-                  SEO Title ({form.seo_title.length}/60)
-                </label>
-                <input
-                  type="text"
-                  value={form.seo_title}
-                  onChange={(e) => setForm((p) => ({ ...p, seo_title: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-dark-text mb-1">Category</label>
-                <select
-                  value={form.category_slug}
-                  onChange={(e) => setForm((p) => ({ ...p, category_slug: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                >
-                  {BLOG_CATEGORIES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          {tab === 'funnels' && <ToolFunnelsTab summary={analyticsSummary} />}
 
-            <div>
-              <label className="block font-medium text-dark-text mb-1">
-                Meta Description ({form.meta_description.length}/160)
-              </label>
-              <textarea
-                rows={2}
-                value={form.meta_description}
-                onChange={(e) => setForm((p) => ({ ...p, meta_description: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-              />
-            </div>
+          {tab === 'users' && (
+            <UsersRolesTab
+              supabase={supabase}
+              actor={sessionUser}
+              adminRole={adminRole}
+              users={users}
+              admins={admins}
+              onReload={loadAllAdminData}
+            />
+          )}
 
-            <div>
-              <label className="block font-medium text-dark-text mb-1">Excerpt</label>
-              <textarea
-                rows={2}
-                value={form.excerpt}
-                onChange={(e) => setForm((p) => ({ ...p, excerpt: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-              />
-            </div>
+          {tab === 'tools' && (
+            <ToolsConfigTab
+              supabase={supabase}
+              actor={sessionUser}
+              adminRole={adminRole}
+              siteSettings={siteSettings}
+              toolOverrides={toolOverrides}
+              onReload={loadAllAdminData}
+            />
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block font-medium text-dark-text mb-1">Featured Image URL</label>
-                <input
-                  type="text"
-                  value={form.featured_image}
-                  onChange={(e) => setForm((p) => ({ ...p, featured_image: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                />
-                <input type="file" accept="image/*" onChange={handleUploadImage} className="mt-1.5 text-[11px]" />
-              </div>
-              <div>
-                <label className="block font-medium text-dark-text mb-1">Image Alt Text</label>
-                <input
-                  type="text"
-                  value={form.image_alt}
-                  onChange={(e) => setForm((p) => ({ ...p, image_alt: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-dark-text mb-1">Canonical URL (optional)</label>
-                <input
-                  type="url"
-                  value={form.canonical_url}
-                  onChange={(e) => setForm((p) => ({ ...p, canonical_url: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                />
-              </div>
-            </div>
+          {tab === 'cms' && (
+            <CmsStudioTab
+              supabase={supabase}
+              actor={sessionUser}
+              adminRole={adminRole}
+              articles={articles}
+              onReloadArticles={loadAllAdminData}
+            />
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-              <div>
-                <label className="block font-medium text-dark-text mb-1">Workflow Status</label>
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm((p) => ({ ...p, status: e.target.value as ArticleStatus }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                >
-                  <option value="draft">Draft</option>
-                  <option value="in_review">In Review</option>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="published">Published</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-medium text-dark-text mb-1">Schedule Date (optional)</label>
-                <input
-                  type="datetime-local"
-                  value={form.scheduled_for}
-                  onChange={(e) => setForm((p) => ({ ...p, scheduled_for: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text"
-                />
-              </div>
-              <label className="flex items-center gap-2 pt-5 text-dark-text">
-                <input
-                  type="checkbox"
-                  checked={form.noindex}
-                  onChange={(e) => setForm((p) => ({ ...p, noindex: e.target.checked }))}
-                />
-                <span>Set robots noindex</span>
-              </label>
-            </div>
-
-            <div>
-              <label className="block font-medium text-dark-text mb-1">Related Tools</label>
-              <div className="flex flex-wrap gap-2">
-                {TOOLS.map((t) => {
-                  const active = form.related_tools.includes(t.slug);
-                  return (
-                    <button
-                      key={t.slug}
-                      type="button"
-                      onClick={() =>
-                        setForm((p) => ({
-                          ...p,
-                          related_tools: active
-                            ? p.related_tools.filter((s) => s !== t.slug)
-                            : [...p.related_tools, t.slug],
-                        }))
-                      }
-                      className={`px-2 py-1 rounded border text-[11px] ${
-                        active
-                          ? 'bg-brand-600 border-brand-600 text-white'
-                          : 'bg-dark-surface border-dark-border text-dark-secondary'
-                      }`}
-                    >
-                      {t.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-medium text-dark-text mb-1">Article Markdown Body</label>
-              {showPreview ? (
-                <pre className="p-4 rounded-xl bg-dark-surface border border-dark-border whitespace-pre-wrap text-dark-text max-h-96 overflow-y-auto">
-                  {form.body_markdown}
-                </pre>
-              ) : (
-                <textarea
-                  rows={10}
-                  value={form.body_markdown}
-                  onChange={(e) => setForm((p) => ({ ...p, body_markdown: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text font-mono"
-                />
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => handleSaveArticle('draft')}
-                className="px-4 py-2 rounded-lg bg-dark-surface border border-dark-border text-dark-text font-medium"
-              >
-                Save Draft
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => handleSaveArticle()}
-                className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
-              >
-                Save Status ({form.status})
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => handleSaveArticle('published')}
-                className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-medium"
-              >
-                Publish Now
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-dark-card border border-dark-border overflow-hidden text-xs">
-            <div className="px-5 py-3.5 border-b border-dark-border flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-dark-text">Supabase Articles ({filteredArticles.length})</h3>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1 rounded bg-dark-surface border border-dark-border text-dark-text"
-              >
-                <option value="all">All statuses</option>
-                <option value="draft">Draft</option>
-                <option value="in_review">In Review</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
-            </div>
-            <div className="divide-y divide-dark-border">
-              {filteredArticles.map((art) => (
-                <div key={art.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-dark-text">{art.title}</div>
-                    <div className="text-dark-muted font-mono">
-                      /{art.slug}/ • {art.status} • {art.category_slug}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({
-                          id: art.id,
-                          title: art.title,
-                          slug: art.slug,
-                          seo_title: art.seo_title ?? '',
-                          meta_description: art.meta_description,
-                          excerpt: art.excerpt,
-                          body_markdown: art.body_markdown,
-                          status: art.status,
-                          category_slug: art.category_slug,
-                          author_id: art.author_id,
-                          tags_csv: art.tags.join(', '),
-                          featured_image: art.featured_image,
-                          image_alt: art.image_alt,
-                          canonical_url: art.canonical_url ?? '',
-                          noindex: art.noindex,
-                          related_tools: art.related_tools,
-                          related_articles_csv: art.related_articles.join(', '),
-                          scheduled_for: art.scheduled_for ? art.scheduled_for.slice(0, 16) : '',
-                        })
-                      }
-                      className="px-2.5 py-1 rounded border border-dark-border text-dark-text"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteArticle(art.id)}
-                      className="px-2.5 py-1 rounded border border-rose-500/30 text-rose-400"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {filteredArticles.length === 0 && (
-                <div className="p-6 text-center text-dark-muted">No articles in Supabase yet.</div>
-              )}
-            </div>
-          </div>
+          {tab === 'feedback' && (
+            <FeedbackAuditTab
+              supabase={supabase}
+              actor={sessionUser}
+              adminRole={adminRole}
+              submissions={submissions}
+              auditLogs={auditLogs}
+              articles={articles}
+              sitemapUrlCount={sitemapUrlCount}
+              onReload={loadAllAdminData}
+            />
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

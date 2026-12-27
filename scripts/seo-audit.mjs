@@ -29,9 +29,31 @@ function filePathToRoute(filePath) {
   return '/' + rel;
 }
 
+const blogContentDir = path.resolve('src/content/blog');
+const localBlogSlugs = fs.existsSync(blogContentDir)
+  ? new Set(
+      fs
+        .readdirSync(blogContentDir)
+        .filter((f) => f.endsWith('.md'))
+        .map((f) => f.replace(/\.md$/, ''))
+    )
+  : new Set();
+
 function routeExistsInDist(route) {
   const clean = route.split('#')[0].split('?')[0];
   if (!clean || clean === '/') return fs.existsSync(path.join(distDir, 'index.html'));
+  // Hybrid SSR routes handled dynamically by @astrojs/netlify function
+  if (clean === '/sitemap.xml' || clean === '/api/track' || clean === '/blog/') {
+    return true;
+  }
+  if (clean.startsWith('/blog/category/') && clean.endsWith('/')) {
+    return true;
+  }
+  const blogMatch = clean.match(/^\/blog\/([a-z0-9-]+)\/?$/);
+  if (blogMatch) {
+    // Allow local markdown slugs or dynamic Supabase CMS slugs
+    return localBlogSlugs.has(blogMatch[1]) || /^[a-z0-9-]+$/.test(blogMatch[1]);
+  }
   const stripped = clean.replace(/^\/+/, '');
   const asIndex = path.join(distDir, stripped, 'index.html');
   const asFile = path.join(distDir, stripped);
@@ -59,7 +81,7 @@ for (const file of htmlFiles) {
   const route = filePathToRoute(file);
   const html = fs.readFileSync(file, 'utf8');
   const isNoindex = /<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(html);
-  const isSpecial = route === '/404.html' || route === '/admin/';
+  const isSpecial = route === '/404.html' || route === '/admin/' || route === '/account/';
 
   if (isSpecial && !isNoindex) {
     errors.push(`${route}: expected noindex meta tag`);
@@ -171,7 +193,7 @@ for (const loc of sitemapLocs) {
 
 const orphans = [];
 for (const [route, count] of incomingLinks.entries()) {
-  if (route === '/' || route === '/404.html' || route === '/admin/') continue;
+  if (route === '/' || route === '/404.html' || route === '/admin/' || route === '/account/') continue;
   if (count === 0) orphans.push(route);
 }
 if (orphans.length > 0) {

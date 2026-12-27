@@ -2,6 +2,7 @@
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import SchemaOrg from '../components/seo/SchemaOrg.astro';
+import SiteBanner from '../components/common/SiteBanner.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -158,6 +159,7 @@ if (includeWebsiteSchema) {
     </script>
   </head>
   <body class="min-h-screen flex flex-col text-dark-text font-sans selection:bg-brand-500/30 selection:text-dark-text">
+    <SiteBanner />
     <Header />
     <main class="flex-grow">
       <slot />

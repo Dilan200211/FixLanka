@@ -80,14 +80,30 @@ const schemaData = [
 
     {/* 2 & 3. Tool Header: Name, Badges, Short Description */}
     <header class="space-y-5">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="chip chip-accent"><span class="dot"></span>On-device privacy</span>
-        <a href={`/category/${tool.category}/`} class="chip hover:text-[color:var(--accent)] transition-colors">
-          {category?.name}
-        </a>
-        <span class="chip text-dark-muted tabular-nums">
-          Max {tool.maxFileSizeFormatted}
-        </span>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="chip chip-accent"><span class="dot"></span>On-device privacy</span>
+          <a href={`/category/${tool.category}/`} class="chip hover:text-[color:var(--accent)] transition-colors">
+            {category?.name}
+          </a>
+          <span id="tool-live-badge" class="hidden chip chip-accent"></span>
+          <span class="chip text-dark-muted tabular-nums">
+            Max <span id="tool-max-size-label">{tool.maxFileSizeFormatted}</span>
+          </span>
+        </div>
+
+        <button
+          id="tool-favorite-btn"
+          type="button"
+          data-favorite-slug={tool.slug}
+          aria-pressed="false"
+          class="chip hover:border-dark-border-strong transition-colors cursor-pointer"
+        >
+          <svg id="tool-favorite-icon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+          </svg>
+          <span id="tool-favorite-label">Save tool</span>
+        </button>
       </div>
 
       <h1 class="display-xl" style="font-size: clamp(2.25rem, 4.4vw, 3.25rem);">
@@ -98,6 +114,13 @@ const schemaData = [
         {tool.description}
       </p>
     </header>
+
+    {/* Dynamic Admin Tool Notice / Maintenance Banner */}
+    <div
+      id="tool-admin-notice"
+      class="hidden p-4 rounded-xl border border-amber-500/35 bg-amber-500/10 text-xs text-dark-text"
+      role="status"
+    ></div>
 
     {/* 4. Main Processing Interface (kept high above the fold) */}
     <section
@@ -243,25 +266,96 @@ const schemaData = [
 </BaseLayout>
 
 <script>
+  import {
+    getLocalFavoriteTools,
+    recordRecentToolUsage,
+    toggleFavoriteTool,
+    trackEvent,
+  } from '../lib/analytics/tracker';
+  import { getSupabaseClient } from '../lib/supabase/client';
+
   const root = document.querySelector('[data-tool-slug]');
   const toolSlug = root?.getAttribute('data-tool-slug');
-  const track = (eventName: string, params: Record<string, string>) => {
-    const gtag = (window as unknown as { gtag?: Function }).gtag;
-    if (typeof gtag === 'function') {
-      gtag('event', eventName, params);
-    }
-  };
 
   if (toolSlug) {
-    track('tool_opened', { tool_slug: toolSlug });
+    trackEvent('tool_opened', { toolSlug });
 
+    // 1. Favorite button state & toggle
+    const favBtn = document.getElementById('tool-favorite-btn');
+    const favIcon = document.getElementById('tool-favorite-icon');
+    const favLabel = document.getElementById('tool-favorite-label');
+
+    const syncFavUi = (active: boolean) => {
+      if (!favBtn || !favIcon || !favLabel) return;
+      favBtn.setAttribute('aria-pressed', String(active));
+      favIcon.setAttribute('fill', active ? 'currentColor' : 'none');
+      favBtn.style.color = active ? 'var(--accent)' : '';
+      favLabel.textContent = active ? 'Saved' : 'Save tool';
+    };
+
+    syncFavUi(getLocalFavoriteTools().includes(toolSlug));
+
+    favBtn?.addEventListener('click', async () => {
+      const next = await toggleFavoriteTool(toolSlug);
+      syncFavUi(next);
+    });
+
+    // 2. Dynamic admin tool overrides (maintenance mode, custom notice, live badge)
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      supabase
+        .from('tool_overrides')
+        .select('availability_status, badge_text, notice_message, max_file_size_mb')
+        .eq('tool_slug', toolSlug)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!data) return;
+          const badgeEl = document.getElementById('tool-live-badge');
+          if (badgeEl && data.badge_text) {
+            badgeEl.textContent = data.badge_text;
+            badgeEl.classList.remove('hidden');
+          }
+          const maxEl = document.getElementById('tool-max-size-label');
+          if (maxEl && data.max_file_size_mb) {
+            maxEl.textContent = `${data.max_file_size_mb} MB`;
+          }
+          const noticeEl = document.getElementById('tool-admin-notice');
+          if (noticeEl && data.notice_message) {
+            noticeEl.textContent = data.notice_message;
+            noticeEl.classList.remove('hidden');
+          }
+          const workspaceEl = document.getElementById('tool-workspace');
+          if (
+            workspaceEl &&
+            (data.availability_status === 'maintenance' || data.availability_status === 'hidden')
+          ) {
+            workspaceEl.innerHTML = `
+              <div class="py-10 text-center space-y-3">
+                <div class="chip mx-auto text-amber-400 border-amber-500/30">Temporarily Unavailable</div>
+                <h2 class="text-lg font-semibold text-dark-text">This tool is undergoing scheduled maintenance</h2>
+                <p class="text-xs text-dark-secondary max-w-md mx-auto">${
+                  data.notice_message
+                    ? data.notice_message.replace(/</g, '&lt;')
+                    : 'We are upgrading this utility right now. Please check back shortly or try one of the related tools below.'
+                }</p>
+                <a href="/tools/" class="btn btn-ghost mt-2">Browse other tools →</a>
+              </div>
+            `;
+          }
+        });
+    }
+
+    // 3. Tool usage & completion funnel telemetry
     const workspace = document.getElementById('tool-workspace');
     if (workspace) {
       let usedTracked = false;
+      let startedAt = 0;
+
       const markUsed = () => {
         if (usedTracked) return;
         usedTracked = true;
-        track('tool_used', { tool_slug: toolSlug });
+        startedAt = performance.now();
+        trackEvent('tool_used', { toolSlug });
       };
       workspace.addEventListener('change', markUsed, { passive: true });
       workspace.addEventListener('input', markUsed, { passive: true });
@@ -275,11 +369,23 @@ const schemaData = [
           label.includes('download') ||
           label.includes('copy') ||
           label.includes('merge') ||
+          label.includes('split') ||
           label.includes('extract') ||
           label.includes('compress') ||
+          label.includes('convert') ||
+          label.includes('clean') ||
+          label.includes('resize') ||
+          label.includes('optimize') ||
           label.includes('generate')
         ) {
-          track('tool_completed', { tool_slug: toolSlug, action: label.trim().slice(0, 40) });
+          const action = label.trim().replace(/\s+/g, ' ').slice(0, 40);
+          const durationMs = startedAt > 0 ? Math.round(performance.now() - startedAt) : undefined;
+          trackEvent('tool_completed', {
+            toolSlug,
+            durationMs,
+            metadata: { action },
+          });
+          recordRecentToolUsage(toolSlug, action);
         }
       });
     }
@@ -288,9 +394,12 @@ const schemaData = [
     relatedWrap?.addEventListener('click', (e) => {
       const link = (e.target as HTMLElement | null)?.closest('a');
       if (link) {
-        track('related_tool_clicked', {
-          from_tool: toolSlug,
-          target_href: link.getAttribute('href') || '',
+        trackEvent('related_tool_clicked', {
+          toolSlug,
+          metadata: {
+            from_tool: toolSlug,
+            target_href: link.getAttribute('href') || '',
+          },
         });
       }
     });

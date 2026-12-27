@@ -57,26 +57,29 @@ const schemaData = {
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-dark-text">3. Local Storage Preferences</h2>
+        <h2 class="text-lg font-semibold text-dark-text">3. Local Storage &amp; Optional Workspace Accounts</h2>
         <p>
-          We use browser <code>localStorage</code> to remember your light or dark visual theme preference.
+          We use browser <code>localStorage</code> and <code>sessionStorage</code> to remember your light or dark visual theme preference, your saved favorite tools, your recent tool shortcuts, and an anonymous visitor/session identifier.
+        </p>
+        <p>
+          If you optionally create a FixLanka Workspace account at <a href="/account/" class="text-brand-600 dark:text-brand-400 underline">/account/</a>, your email address, display name, bookmarked favorite tools, and recent tool activity are stored in Supabase so you can sync them across devices. You can clear local history or opt out of usage telemetry at any time from your <a href="/account/" class="text-brand-600 dark:text-brand-400 underline">Workspace &amp; Privacy settings</a>.
         </p>
       </section>
 
       <section class="space-y-3">
         <h2 class="text-lg font-semibold text-dark-text">4. Hosting &amp; Edge Infrastructure</h2>
         <p>
-          FixLanka Tools is served through Cloudflare. Cloudflare may process standard HTTP request metadata (such as IP addresses, user-agent headers, and timestamps) for security, DDoS mitigation, and CDN caching in accordance with Cloudflare's privacy policy.
+          FixLanka Tools is served through edge CDN infrastructure. Edge servers may process standard HTTP request metadata (such as country/region headers, daily-salted IP hashes, user-agent headers, and timestamps) for security, abuse prevention, and aggregate geographic reporting. Raw IP addresses are never stored in our analytics database.
         </p>
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-dark-text">5. Analytics &amp; Advertising Disclosures</h2>
+        <h2 class="text-lg font-semibold text-dark-text">5. First-Party Telemetry, Analytics &amp; Advertising Disclosures</h2>
         <p>
-          When Google Analytics 4 (GA4) or Google AdSense is enabled on the site, Google and its partners may use cookies or local identifiers to measure aggregate traffic, tool usage events, and ad delivery. Advertising partners may serve non-personalized or personalized ads depending on your regional consent settings and browser controls.
+          FixLanka collects privacy-safe first-party telemetry (page views, tool open/use/complete funnel counts, sanitized tool search terms, and client-side error diagnostics) to detect broken utilities and prioritize new tools. When Google Analytics 4 (GA4) or Google AdSense is enabled on the site, Google and its partners may also use cookies or local identifiers to measure aggregate traffic and ad delivery.
         </p>
         <p>
-          Analytics and advertising scripts never receive the contents of the images, PDFs, passwords, or text you process inside our tools.
+          Neither FixLanka telemetry nor third-party analytics ever receive the contents of the images, PDFs, passwords, or text you process inside our tools.
         </p>
       </section>
 

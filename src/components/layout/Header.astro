@@ -38,6 +38,17 @@ const isActive = (href: string) => href !== '/' && path.startsWith(href);
     {/* Actions */}
     <div class="flex items-center gap-2">
       <SearchModal />
+      <a
+        href="/account/"
+        class="icon-btn"
+        aria-label="My workspace and saved tools"
+        title="Saved tools & account"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      </a>
       <ThemeToggle />
       <button
         id="mobile-menu-btn"
@@ -64,6 +75,12 @@ const isActive = (href: string) => href !== '/' && path.startsWith(href);
         {item.label}
       </a>
     ))}
+    <a
+      href="/account/"
+      class="block px-4 py-3 rounded-xl font-mono text-xs font-semibold tracking-[0.08em] uppercase text-dark-secondary hover:text-dark-text hover:bg-dark-raised/60 transition-colors"
+    >
+      Workspace &amp; Saved Tools
+    </a>
   </div>
 </header>
 
