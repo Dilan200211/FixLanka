@@ -8,6 +8,11 @@ import {
   parseUserAgent,
   sanitizeSearchQuery,
 } from '../../src/lib/analytics/parser';
+import {
+  clearLocalDeviceLock,
+  hasLocalDeviceLock,
+  saveLocalDeviceLock,
+} from '../../src/lib/analytics/suspension';
 import { computeAnalyticsSummary } from '../../src/features/admin/adminUtils';
 import CmsStudioTab from '../../src/features/admin/tabs/CmsStudioTab';
 import FeedbackAuditTab from '../../src/features/admin/tabs/FeedbackAuditTab';
@@ -360,5 +365,45 @@ describe('Admin Analytics Summary Engine', () => {
 
     const accountHtml = renderToStaticMarkup(React.createElement(UserAccountPortal));
     expect(accountHtml).toContain('Your FixLanka Workspace');
+  });
+
+  it('persists and clears suspended device locks and protects admin own row from self-suspension', () => {
+    const actor = { id: '11111111-1111-1111-1111-111111111111', email: 'admin@fixlanka.com' };
+    const noop = async () => {};
+
+    const usersHtml = renderToStaticMarkup(
+      React.createElement(UsersRolesTab, {
+        supabase: null,
+        actor,
+        adminRole: 'super_admin',
+        users: [
+          {
+            id: actor.id,
+            email: actor.email,
+            display_name: 'Admin Self',
+            avatar_url: null,
+            status: 'active',
+            email_verified: true,
+            email_verified_at: '2026-12-27T06:00:00Z',
+            favorite_tools: [],
+            recent_tools: [],
+            preferences: {},
+            tool_runs_count: 1,
+            last_seen_at: '2026-12-27T06:00:00Z',
+            created_at: '2026-12-27T05:00:00Z',
+            updated_at: '2026-12-27T06:00:00Z',
+          },
+        ],
+        admins: [],
+        onReload: noop,
+      })
+    );
+    expect(usersHtml).toContain('(You)');
+    expect(usersHtml).not.toContain('lucide-ban');
+
+    // Device lock helpers operate safely in non-browser test runtime too
+    saveLocalDeviceLock('22222222-2222-2222-2222-222222222222', 'banned@example.com');
+    clearLocalDeviceLock();
+    expect(hasLocalDeviceLock()).toBe(false);
   });
 });

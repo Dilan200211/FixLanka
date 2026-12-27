@@ -34,6 +34,12 @@ import {
   setTrackingOptOut,
   trackEvent,
 } from '../../lib/analytics/tracker';
+import {
+  clearLocalDeviceLock,
+  enforceSiteSuspension,
+  hasLocalDeviceLock,
+  saveLocalDeviceLock,
+} from '../../lib/analytics/suspension';
 import { TOOLS } from '../../data/tools';
 
 type AuthViewMode =
@@ -84,7 +90,8 @@ export default function UserAccountPortal() {
     setVisitorId(getVisitorId());
 
     fetchGlobalSiteSettings().then((s) => {
-      setAllowSignups(s.allow_public_signups);
+      // Block new account registration on devices locked due to suspension (prevents ban evasion)
+      setAllowSignups(s.allow_public_signups && !hasLocalDeviceLock());
     });
   }, []);
 
@@ -118,6 +125,13 @@ export default function UserAccountPortal() {
 
     if (profData) {
       const row = profData as UserProfileRow;
+      if (row.status === 'suspended' && !adminData) {
+        saveLocalDeviceLock(uid, row.email || userEmail);
+        setProfile(row);
+        await enforceSiteSuspension();
+        return;
+      }
+      clearLocalDeviceLock();
       const mergedFavs = Array.from(
         new Set([...(row.favorite_tools || []), ...getLocalFavoriteTools()])
       );
@@ -283,12 +297,12 @@ export default function UserAccountPortal() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (authView === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password,
       });
-      setBusy(false);
       if (error) {
+        setBusy(false);
         if (/email not confirmed/i.test(error.message)) {
           setPendingEmail(cleanEmail);
           setOtpCode('');
@@ -300,18 +314,49 @@ export default function UserAccountPortal() {
           return;
         }
         setFeedback({ type: 'err', text: error.message });
-      } else {
-        setFeedback({ type: 'ok', text: 'Signed in. Your favorites and history are synced.' });
+        return;
       }
+
+      // Immediately verify account is not suspended before granting workspace access
+      if (signInData.user) {
+        const [{ data: adminRow }, { data: profRow }] = await Promise.all([
+          supabase.from('cms_admins').select('role').eq('user_id', signInData.user.id).maybeSingle(),
+          supabase
+            .from('user_profiles')
+            .select('status, email')
+            .eq('id', signInData.user.id)
+            .maybeSingle(),
+        ]);
+
+        if (profRow?.status === 'suspended' && !adminRow) {
+          saveLocalDeviceLock(signInData.user.id, profRow.email || cleanEmail);
+          setBusy(false);
+          setFeedback({
+            type: 'err',
+            text: 'This account has been suspended by an administrator.',
+          });
+          await enforceSiteSuspension();
+          return;
+        }
+        clearLocalDeviceLock();
+      }
+
+      setBusy(false);
+      if (typeof window !== 'undefined' && window.location.search.includes('switch=1')) {
+        window.history.replaceState({}, '', '/account/');
+      }
+      setFeedback({ type: 'ok', text: 'Signed in. Your favorites and history are synced.' });
       return;
     }
 
     if (authView === 'signup') {
-      if (!allowSignups) {
+      if (!allowSignups || hasLocalDeviceLock()) {
         setBusy(false);
         setFeedback({
           type: 'err',
-          text: 'Public registrations are currently paused by the administrator.',
+          text: hasLocalDeviceLock()
+            ? 'New account registration is disabled on this browser due to an active account suspension.'
+            : 'Public registrations are currently paused by the administrator.',
         });
         return;
       }

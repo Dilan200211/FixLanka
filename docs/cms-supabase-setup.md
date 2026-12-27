@@ -14,6 +14,7 @@ FixLanka Tools includes an enterprise **Supabase Control Center (`/admin/`)**, p
       - **Dynamic Tool Registry & Site Config** (`public.tool_overrides` and `public.site_settings` for live announcement banners, maintenance mode, and per-tool notices/badges).
       - **Feedback Inbox & Immutable Audit Log** (`public.contact_submissions` and `public.admin_audit_logs`).
    4. `supabase/migrations/004_email_verification.sql` — Syncs `auth.users.email_confirmed_at` to `public.user_profiles` (`email_verified` & `email_verified_at`) for user & admin verification badges. See [docs/email-verification-setup.md](./email-verification-setup.md) for \$0 Custom SMTP (Resend/Brevo) and branded HTML templates.
+   5. `supabase/migrations/005_enforce_suspended_users.sql` — Enforces site-wide suspension via `public.is_visitor_suspended` RPC (even if a suspended user signs out) and blocks suspended accounts from submitting `/contact/` forms.
 
 ## 2. Grant Yourself `super_admin` Access
 1. Sign up at `/account/` or create a user in **Supabase → Authentication → Users**.

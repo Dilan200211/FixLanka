@@ -34,10 +34,29 @@
 
 <script>
   import { fetchGlobalSiteSettings, initAutoTracking } from '../../lib/analytics/tracker';
-
-  initAutoTracking();
+  import { enforceSiteSuspension } from '../../lib/analytics/suspension';
+  import { getSupabaseClient } from '../../lib/supabase/client';
 
   (async () => {
+    // 1. Block suspended users across every page before initializing tools or banners
+    const locked = await enforceSiteSuspension();
+    if (locked) return;
+
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      supabase.auth.onAuthStateChange(() => {
+        enforceSiteSuspension();
+      });
+    }
+    // Re-verify suspension every 30s on open tabs so newly suspended users are locked live
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        enforceSiteSuspension();
+      }
+    }, 30_000);
+
+    initAutoTracking();
+
     if (window.location.pathname.startsWith('/admin')) return;
     const settings = await fetchGlobalSiteSettings();
     const wrap = document.getElementById('fl-site-banner');

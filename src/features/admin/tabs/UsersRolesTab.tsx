@@ -74,6 +74,10 @@ export default function UsersRolesTab({
 
   const handleToggleUserStatus = async (user: UserProfileRow) => {
     if (!supabase || !canManageRoles) return;
+    if (user.id === actor.id) {
+      setMsg('Safety lock: You cannot suspend your own active admin account.');
+      return;
+    }
     const nextStatus = user.status === 'active' ? 'suspended' : 'active';
     setBusy(true);
     const { error } = await supabase
@@ -331,26 +335,32 @@ export default function UsersRolesTab({
                               Promote
                             </button>
                           )}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => handleToggleUserStatus(u)}
-                            className={`px-2 py-1 rounded border text-[11px] inline-flex items-center gap-1 ${
-                              u.status === 'active'
-                                ? 'border-rose-500/30 text-rose-400'
-                                : 'border-emerald-500/30 text-emerald-400'
-                            }`}
-                          >
-                            {u.status === 'active' ? (
-                              <>
-                                <Ban className="w-3 h-3" /> Suspend
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle2 className="w-3 h-3" /> Activate
-                              </>
-                            )}
-                          </button>
+                          {u.id !== actor.id ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleToggleUserStatus(u)}
+                              className={`px-2 py-1 rounded border text-[11px] inline-flex items-center gap-1 ${
+                                u.status === 'active'
+                                  ? 'border-rose-500/30 text-rose-400'
+                                  : 'border-emerald-500/30 text-emerald-400'
+                              }`}
+                            >
+                              {u.status === 'active' ? (
+                                <>
+                                  <Ban className="w-3 h-3" /> Suspend
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle2 className="w-3 h-3" /> Activate
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="text-[10.5px] font-mono text-emerald-400 px-1.5">
+                              (You)
+                            </span>
+                          )}
                         </div>
                       ) : (
                         <span className="text-dark-muted font-mono text-[11px]">View only</span>
