@@ -49,6 +49,49 @@ type AdminTabId =
   | 'cms'
   | 'feedback';
 
+class TabErrorBoundary extends React.Component<
+  { tabKey: string; children: React.ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { tabKey: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidUpdate(prevProps: { tabKey: string }) {
+    if (prevProps.tabKey !== this.props.tabKey && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="panel p-6 border-rose-500/35 space-y-3 text-xs">
+          <h3 className="text-sm font-semibold text-rose-400">
+            Module failed to render
+          </h3>
+          <p className="font-mono text-dark-secondary break-words">
+            {this.state.error.message}
+          </p>
+          <button
+            type="button"
+            onClick={() => this.setState({ error: null })}
+            className="btn btn-ghost btn-sm"
+          >
+            Retry module
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function AdminDashboard() {
   const supabase = useMemo(() => getSupabaseClient(), []);
 
@@ -79,6 +122,7 @@ export default function AdminDashboard() {
   const [submissions, setSubmissions] = useState<ContactSubmissionRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogRow[]>([]);
   const [sitemapUrlCount, setSitemapUrlCount] = useState<number | null>(null);
+  const [migrationPending, setMigrationPending] = useState(false);
 
   const verifyAdminRole = useCallback(
     async (userId: string) => {
@@ -177,6 +221,11 @@ export default function AdminDashboard() {
       supabase.from('admin_audit_logs').select('*').order('created_at', { ascending: false }).limit(250),
     ]);
 
+    if (sessionsRes.error && /does not exist|schema cache/i.test(sessionsRes.error.message)) {
+      setMigrationPending(true);
+    } else {
+      setMigrationPending(false);
+    }
     if (sessionsRes.data) setSessions(sessionsRes.data as TrackingSessionRow[]);
     if (eventsRes.data) setEvents(eventsRes.data as TrackingEventRow[]);
     if (usersRes.data) setUsers(usersRes.data as UserProfileRow[]);
@@ -490,78 +539,88 @@ export default function AdminDashboard() {
           </nav>
         </aside>
 
-        <div className="xl:col-span-9 min-w-0">
-          {tab === 'overview' && (
-            <OverviewAnalyticsTab
-              summary={analyticsSummary}
-              sessions={sessions}
-              events={events}
-              registeredUsersCount={users.length}
-              range={range}
-            />
+        <div className="xl:col-span-9 min-w-0 space-y-4">
+          {migrationPending && (
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-dark-text">
+              <strong>Supabase migration pending:</strong> Run{' '}
+              <code className="font-mono">supabase/migrations/003_tracking_accounts_admin.sql</code>{' '}
+              in your Supabase SQL Editor to activate live tracking sessions, user profiles, tool overrides, feedback inbox, and audit logs.
+            </div>
           )}
 
-          {tab === 'sessions' && (
-            <LiveSessionsTab
-              supabase={supabase}
-              actor={sessionUser}
-              adminRole={adminRole}
-              sessions={sessions}
-              events={events}
-              liveSessions={analyticsSummary.liveActiveSessions}
-              users={users}
-              autoRefresh={autoRefresh}
-              onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
-              onRefresh={loadAllAdminData}
-            />
-          )}
+          <TabErrorBoundary tabKey={tab}>
+            {tab === 'overview' && (
+              <OverviewAnalyticsTab
+                summary={analyticsSummary}
+                sessions={sessions}
+                events={events}
+                registeredUsersCount={users.length}
+                range={range}
+              />
+            )}
 
-          {tab === 'funnels' && <ToolFunnelsTab summary={analyticsSummary} />}
+            {tab === 'sessions' && (
+              <LiveSessionsTab
+                supabase={supabase}
+                actor={sessionUser}
+                adminRole={adminRole}
+                sessions={sessions}
+                events={events}
+                liveSessions={analyticsSummary.liveActiveSessions}
+                users={users}
+                autoRefresh={autoRefresh}
+                onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
+                onRefresh={loadAllAdminData}
+              />
+            )}
 
-          {tab === 'users' && (
-            <UsersRolesTab
-              supabase={supabase}
-              actor={sessionUser}
-              adminRole={adminRole}
-              users={users}
-              admins={admins}
-              onReload={loadAllAdminData}
-            />
-          )}
+            {tab === 'funnels' && <ToolFunnelsTab summary={analyticsSummary} />}
 
-          {tab === 'tools' && (
-            <ToolsConfigTab
-              supabase={supabase}
-              actor={sessionUser}
-              adminRole={adminRole}
-              siteSettings={siteSettings}
-              toolOverrides={toolOverrides}
-              onReload={loadAllAdminData}
-            />
-          )}
+            {tab === 'users' && (
+              <UsersRolesTab
+                supabase={supabase}
+                actor={sessionUser}
+                adminRole={adminRole}
+                users={users}
+                admins={admins}
+                onReload={loadAllAdminData}
+              />
+            )}
 
-          {tab === 'cms' && (
-            <CmsStudioTab
-              supabase={supabase}
-              actor={sessionUser}
-              adminRole={adminRole}
-              articles={articles}
-              onReloadArticles={loadAllAdminData}
-            />
-          )}
+            {tab === 'tools' && (
+              <ToolsConfigTab
+                supabase={supabase}
+                actor={sessionUser}
+                adminRole={adminRole}
+                siteSettings={siteSettings}
+                toolOverrides={toolOverrides}
+                onReload={loadAllAdminData}
+              />
+            )}
 
-          {tab === 'feedback' && (
-            <FeedbackAuditTab
-              supabase={supabase}
-              actor={sessionUser}
-              adminRole={adminRole}
-              submissions={submissions}
-              auditLogs={auditLogs}
-              articles={articles}
-              sitemapUrlCount={sitemapUrlCount}
-              onReload={loadAllAdminData}
-            />
-          )}
+            {tab === 'cms' && (
+              <CmsStudioTab
+                supabase={supabase}
+                actor={sessionUser}
+                adminRole={adminRole}
+                articles={articles}
+                onReloadArticles={loadAllAdminData}
+              />
+            )}
+
+            {tab === 'feedback' && (
+              <FeedbackAuditTab
+                supabase={supabase}
+                actor={sessionUser}
+                adminRole={adminRole}
+                submissions={submissions}
+                auditLogs={auditLogs}
+                articles={articles}
+                sitemapUrlCount={sitemapUrlCount}
+                onReload={loadAllAdminData}
+              />
+            )}
+          </TabErrorBoundary>
         </div>
       </div>
     </div>

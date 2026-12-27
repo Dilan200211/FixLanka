@@ -77,21 +77,23 @@ export default function FeedbackAuditTab({
     const issues: { severity: 'warn' | 'info'; target: string; detail: string }[] = [];
 
     for (const t of TOOLS) {
-      if (t.seoTitle.length > 65) {
+      const seoTitle = t.seoTitle || '';
+      const seoDesc = t.seoDescription || '';
+      if (seoTitle.length > 65) {
         issues.push({
           severity: 'warn',
           target: `/tools/${t.slug}/`,
-          detail: `SEO title is ${t.seoTitle.length} chars (>65)`,
+          detail: `SEO title is ${seoTitle.length} chars (>65)`,
         });
       }
-      if (t.seoDescription.length < 80 || t.seoDescription.length > 165) {
+      if (seoDesc.length < 80 || seoDesc.length > 165) {
         issues.push({
           severity: 'warn',
           target: `/tools/${t.slug}/`,
-          detail: `SEO description is ${t.seoDescription.length} chars (recommended 80–165)`,
+          detail: `SEO description is ${seoDesc.length} chars (recommended 80–165)`,
         });
       }
-      if (t.relatedArticles.length === 0) {
+      if ((t.relatedArticles || []).length === 0) {
         issues.push({
           severity: 'info',
           target: `/tools/${t.slug}/`,
@@ -101,7 +103,7 @@ export default function FeedbackAuditTab({
     }
 
     for (const a of articles.filter((x) => x.status === 'published')) {
-      const title = a.seo_title || a.title;
+      const title = a.seo_title || a.title || '';
       if (title.length > 65) {
         issues.push({
           severity: 'warn',

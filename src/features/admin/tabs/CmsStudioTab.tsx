@@ -90,28 +90,32 @@ export default function CmsStudioTab({
     profile_url: 'https://fixlanka.com/about/',
   });
   const [catDraft, setCatDraft] = useState({ slug: '', name: '', description: '' });
-  const [mediaFiles, setMediaFiles] = useState<{ name: string; url: string; created_at?: string }[]>([]);
+  const [mediaFiles, setMediaFiles] = useState<{ name: string; url: string; created_at?: string | null }[]>([]);
 
   const canWrite = canWriteCms(adminRole);
 
   const loadTaxonomyAndMedia = async () => {
     if (!supabase) return;
-    const [{ data: authRows }, { data: catRows }, { data: storageRows }] = await Promise.all([
-      supabase.from('authors').select('*').order('name'),
-      supabase.from('blog_categories').select('*').order('name'),
-      supabase.storage.from('blog-images').list('covers', { limit: 100 }),
-    ]);
-    if (authRows) setAuthors(authRows as SupabaseAuthorRow[]);
-    if (catRows) setCategories(catRows as SupabaseBlogCategoryRow[]);
-    if (storageRows) {
-      const files = storageRows
-        .filter((f) => f.name && f.name !== '.emptyFolderPlaceholder')
-        .map((f) => ({
-          name: f.name,
-          created_at: f.created_at,
-          url: supabase.storage.from('blog-images').getPublicUrl(`covers/${f.name}`).data.publicUrl,
-        }));
-      setMediaFiles(files);
+    try {
+      const [{ data: authRows }, { data: catRows }, { data: storageRows }] = await Promise.all([
+        supabase.from('authors').select('*').order('name'),
+        supabase.from('blog_categories').select('*').order('name'),
+        supabase.storage.from('blog-images').list('covers', { limit: 100 }),
+      ]);
+      if (authRows) setAuthors(authRows as SupabaseAuthorRow[]);
+      if (catRows) setCategories(catRows as SupabaseBlogCategoryRow[]);
+      if (storageRows) {
+        const files = storageRows
+          .filter((f) => f && f.name && f.name !== '.emptyFolderPlaceholder')
+          .map((f) => ({
+            name: f.name,
+            created_at: f.created_at ?? null,
+            url: supabase.storage.from('blog-images').getPublicUrl(`covers/${f.name}`).data.publicUrl,
+          }));
+        setMediaFiles(files);
+      }
+    } catch {
+      // Keep fallback static authors & categories if storage/tables are unavailable
     }
   };
 
@@ -120,10 +124,10 @@ export default function CmsStudioTab({
   }, [supabase]);
 
   const effectiveCategories = categories.length > 0 ? categories : BLOG_CATEGORIES;
-  const effectiveAuthors =
+  const effectiveAuthors: SupabaseAuthorRow[] =
     authors.length > 0
       ? authors
-      : AUTHORS.map((a) => ({
+      : Object.values(AUTHORS).map((a) => ({
           id: a.id,
           name: a.name,
           role: a.role,
@@ -139,9 +143,9 @@ export default function CmsStudioTab({
       if (statusFilter !== 'all' && a.status !== statusFilter) return false;
       if (!q) return true;
       return (
-        a.title.toLowerCase().includes(q) ||
-        a.slug.toLowerCase().includes(q) ||
-        a.category_slug.toLowerCase().includes(q)
+        (a.title || '').toLowerCase().includes(q) ||
+        (a.slug || '').toLowerCase().includes(q) ||
+        (a.category_slug || '').toLowerCase().includes(q)
       );
     });
   }, [articles, statusFilter, searchText]);
@@ -176,23 +180,23 @@ export default function CmsStudioTab({
 
   const handleEditArticle = (art: SupabaseArticleRow) => {
     setForm({
-      id: art.id,
-      title: art.title,
-      slug: art.slug,
+      id: art.id || '',
+      title: art.title || '',
+      slug: art.slug || '',
       seo_title: art.seo_title ?? '',
-      meta_description: art.meta_description,
-      excerpt: art.excerpt,
-      body_markdown: art.body_markdown,
-      status: art.status,
-      category_slug: art.category_slug,
-      author_id: art.author_id,
-      tags_csv: (art.tags || []).join(', '),
-      featured_image: art.featured_image,
-      image_alt: art.image_alt,
+      meta_description: art.meta_description ?? '',
+      excerpt: art.excerpt ?? '',
+      body_markdown: art.body_markdown ?? '',
+      status: art.status || 'draft',
+      category_slug: art.category_slug || BLOG_CATEGORIES[0].slug,
+      author_id: art.author_id || 'dilan-vinod',
+      tags_csv: (Array.isArray(art.tags) ? art.tags : []).join(', '),
+      featured_image: art.featured_image || '/blog-covers/default.svg',
+      image_alt: art.image_alt ?? '',
       canonical_url: art.canonical_url ?? '',
-      noindex: art.noindex,
-      related_tools: art.related_tools || [],
-      related_articles_csv: (art.related_articles || []).join(', '),
+      noindex: Boolean(art.noindex),
+      related_tools: Array.isArray(art.related_tools) ? art.related_tools : [],
+      related_articles_csv: (Array.isArray(art.related_articles) ? art.related_articles : []).join(', '),
       scheduled_for: art.scheduled_for ? art.scheduled_for.slice(0, 16) : '',
       faqs: Array.isArray(art.faqs_json) ? art.faqs_json : [],
       references: Array.isArray(art.references_json) ? art.references_json : [],

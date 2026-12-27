@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   extractReferrerDomain,
   extractUtmParams,
@@ -7,7 +9,15 @@ import {
   sanitizeSearchQuery,
 } from '../../src/lib/analytics/parser';
 import { computeAnalyticsSummary } from '../../src/features/admin/adminUtils';
-import type { TrackingEventRow, TrackingSessionRow } from '../../src/lib/supabase/client';
+import CmsStudioTab from '../../src/features/admin/tabs/CmsStudioTab';
+import FeedbackAuditTab from '../../src/features/admin/tabs/FeedbackAuditTab';
+import ToolsConfigTab from '../../src/features/admin/tabs/ToolsConfigTab';
+import UsersRolesTab from '../../src/features/admin/tabs/UsersRolesTab';
+import {
+  DEFAULT_GLOBAL_SETTINGS,
+  type TrackingEventRow,
+  type TrackingSessionRow,
+} from '../../src/lib/supabase/client';
 
 describe('User Tracking Parser & Privacy Helpers', () => {
   it('parses desktop, mobile, and bot user agents accurately', () => {
@@ -254,5 +264,60 @@ describe('Admin Analytics Summary Engine', () => {
     ]);
     expect(summary.errorGroups).toHaveLength(1);
     expect(summary.errorGroups[0].toolSlug).toBe('pdf-merger');
+  });
+
+  it('renders CmsStudioTab, FeedbackAuditTab, ToolsConfigTab, and UsersRolesTab without runtime errors', () => {
+    const actor = { id: '11111111-1111-1111-1111-111111111111', email: 'admin@fixlanka.com' };
+    const noop = async () => {};
+
+    const cmsHtml = renderToStaticMarkup(
+      React.createElement(CmsStudioTab, {
+        supabase: null,
+        actor,
+        adminRole: 'super_admin',
+        articles: [],
+        onReloadArticles: noop,
+      })
+    );
+    expect(cmsHtml).toContain('Articles (0)');
+    expect(cmsHtml).toContain('Media Library');
+
+    const feedbackHtml = renderToStaticMarkup(
+      React.createElement(FeedbackAuditTab, {
+        supabase: null,
+        actor,
+        adminRole: 'super_admin',
+        submissions: [],
+        auditLogs: [],
+        articles: [],
+        sitemapUrlCount: 57,
+        onReload: noop,
+      })
+    );
+    expect(feedbackHtml).toContain('Feedback Inbox');
+
+    const toolsHtml = renderToStaticMarkup(
+      React.createElement(ToolsConfigTab, {
+        supabase: null,
+        actor,
+        adminRole: 'super_admin',
+        siteSettings: DEFAULT_GLOBAL_SETTINGS,
+        toolOverrides: [],
+        onReload: noop,
+      })
+    );
+    expect(toolsHtml).toContain('Dynamic Tool Registry');
+
+    const usersHtml = renderToStaticMarkup(
+      React.createElement(UsersRolesTab, {
+        supabase: null,
+        actor,
+        adminRole: 'super_admin',
+        users: [],
+        admins: [],
+        onReload: noop,
+      })
+    );
+    expect(usersHtml).toContain('Registered Workspace Users');
   });
 });
