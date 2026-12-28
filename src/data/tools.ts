@@ -1801,6 +1801,102 @@ export const TOOLS: ToolDefinition[] = [
     ],
     privacyNotice: 'SVG files and markup are rasterized locally in your browser canvas with zero uploads.',
   },
+
+  // 27. Sinhala & Singlish AI Captions Generator
+  {
+    id: 'sinhala-captions',
+    slug: 'sinhala-captions',
+    name: 'Sinhala Captions Generator',
+    category: 'converter-tools',
+    secondaryCategories: ['text-tools'],
+    description:
+      'Auto-generate Sinhala Unicode, mixed Sinhala+English, and Singlish captions for TikTok, Reels, YouTube Shorts, and videos with viral styles, Sinhala fonts, SRT/VTT/ASS export, and in-browser burned-in video export.',
+    shortDescription: 'AI Sinhala & Singlish video captions, viral styles, SRT export & video burn-in.',
+    icon: 'Captions',
+    keywords: [
+      'sinhala captions',
+      'sinhala subtitle generator',
+      'singlish captions',
+      'sinhala auto captions',
+      'tiktok sinhala captions',
+      'reels sinhala subtitles',
+      'srt sinhala',
+      'burn sinhala subtitles',
+    ],
+    primaryKeyword: 'Sinhala Captions Generator',
+    secondaryKeywords: [
+      'auto sinhala subtitles online',
+      'singlish video captions',
+      'sinhala reels caption maker',
+      'sinhala srt generator',
+    ],
+    longTailKeywords: [
+      'how to add sinhala captions to tiktok and reels automatically',
+      'generate sinhala and english mixed subtitles from video',
+      'burn sinhala unicode subtitles into video online',
+    ],
+    questionKeywords: [
+      'how do I generate sinhala captions for videos automatically',
+      'can I export sinhala srt files for capcut and premiere pro',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'audio/mpeg', 'audio/wav', 'audio/mp4'],
+    supportedOutputTypes: ['video/mp4', 'video/webm', 'text/plain', 'text/vtt'],
+    maxFileSize: 157286400,
+    maxFileSizeFormatted: '150 MB',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: true,
+    relatedTools: ['audio-extractor', 'video-to-gif', 'social-media-image-resizer'],
+    seoTitle: 'Sinhala Captions Generator — AI Sinhala & Singlish Subtitles',
+    seoDescription:
+      'Generate Sinhala Unicode, mixed Sinhala+English, and Singlish captions with AI. Style with Sinhala fonts, export SRT/VTT/ASS, or burn into video.',
+    instructions: [
+      'Upload a video or audio file (MP4, WebM, MOV, MP3, or WAV up to 150 MB).',
+      'Choose your script style (Mixed Sinhala+English, Sinhala Unicode, Romanized Singlish, or English) and pacing.',
+      'Click "Generate AI Captions" using your free starter credits, or import an existing SRT/VTT file for free.',
+      'Fine-tune wording, timestamps, Sinhala fonts, and karaoke highlights with live video preview.',
+      'Download UTF-8 SRT/VTT/ASS subtitle files or burn styled captions directly into your video in-browser.',
+    ],
+    featuresList: [
+      'AI transcription for Sinhala Unicode, natural Sri Lankan mixed Sinhala+English, Singlish, and English',
+      '5 free starter AI credits on verified account signup (1 credit = 1 min); manual/SRT mode always free',
+      'Curated Sinhala Google Fonts (Noto Sans Sinhala, Gemunu Libre, Yaldevi, Abhaya Libre) & viral presets',
+      'Lossless UTF-8 SRT, VTT, and styled ASS export plus 100% client-side burned-in video rendering',
+    ],
+    examples: [
+      {
+        title: 'Auto-caption a 45-second Sri Lankan TikTok / Reel',
+        input: 'tech_review_reel.mp4 (45s spoken Sinhala + English)',
+        output: 'Uses 1 credit → 14 short-form mixed Sinhala+English cues with Reels Karaoke pill highlight & burned-in video.',
+      },
+      {
+        title: 'Export Sinhala SRT for CapCut or Premiere Pro',
+        input: 'vlog_clip.mp4 (2m 10s)',
+        output: 'UTF-8 BOM .srt file with clean Sinhala Unicode that imports without broken characters.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'How does the free quota and credit system work?',
+        answer:
+          'Every verified FixLanka account receives 5 free AI caption credits (1 credit = 1 minute of audio, rounded up). Manual editing, importing SRT/VTT files, styling, and burning captions into video are always 100% free (0 credits). When you need more AI minutes, you can top up paid credits that never expire.',
+      },
+      {
+        question: 'Does it support mixed Sinhala and English (Singlish)?',
+        answer:
+          'Yes. You can choose Mixed Sinhala+English (writes Sinhala in Unicode and keeps English words in English), pure Sinhala Unicode, Romanized Singlish, or English translation.',
+      },
+      {
+        question: 'Are my full videos uploaded to your servers?',
+        answer:
+          'No. Your video stays in your browser for preview and burned-in rendering. Only a compact 16 kHz mono speech audio track is sent transiently to Gemini AI when you click Generate AI Captions, and it is never stored.',
+      },
+    ],
+    privacyNotice:
+      'Video playback, caption styling, and burned-in video export run 100% inside your browser. For AI transcription, only a temporary speech audio track is processed and never stored.',
+  },
 ];
 
 // Helper functions for registry querying

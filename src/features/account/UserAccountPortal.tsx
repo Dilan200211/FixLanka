@@ -41,6 +41,7 @@ import {
   saveLocalDeviceLock,
 } from '../../lib/analytics/suspension';
 import { TOOLS } from '../../data/tools';
+import AccountCreditsCard from './AccountCreditsCard';
 
 type AuthViewMode =
   | 'signin'
@@ -993,6 +994,8 @@ export default function UserAccountPortal() {
               </button>
             </form>
           )}
+
+          {sessionUser && <AccountCreditsCard userId={sessionUser.id} />}
 
           {/* Privacy & Telemetry Transparency Card */}
           <div className="panel p-6 space-y-4 text-xs">

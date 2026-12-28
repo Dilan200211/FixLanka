@@ -21,6 +21,7 @@ import {
   isFullAdmin,
   logAdminAction,
 } from '../adminUtils';
+import AdminCreditsPanel from '../components/AdminCreditsPanel';
 
 export default function UsersRolesTab({
   supabase,
@@ -527,6 +528,9 @@ export default function UsersRolesTab({
           </div>
         </div>
       </div>
+
+      {/* AI Caption Credits & Manual Bank Transfer Approval Panel */}
+      <AdminCreditsPanel supabase={supabase} canManage={canManageRoles} users={users} />
     </div>
   );
 }

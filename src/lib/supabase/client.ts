@@ -194,6 +194,52 @@ export interface AdminAuditLogRow {
   created_at: string;
 }
 
+export interface UserCreditWalletRow {
+  user_id: string;
+  free_credits_balance: number;
+  paid_credits_balance: number;
+  total_credits_used: number;
+  updated_at: string;
+  created_at: string;
+}
+
+export interface CreditTransactionRow {
+  id: string;
+  user_id: string;
+  delta: number;
+  bucket: 'free' | 'paid';
+  type:
+    | 'signup_bonus'
+    | 'transcription_debit'
+    | 'transcription_refund'
+    | 'purchase'
+    | 'admin_grant'
+    | 'admin_adjust';
+  reference_id: string | null;
+  note: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface CreditOrderRow {
+  id: string;
+  user_id: string;
+  pack_id: string;
+  credits_amount: number;
+  amount_minor: number;
+  currency: 'LKR' | 'USD';
+  provider: 'manual_bank' | 'payhere' | 'stripe' | 'lemonsqueezy';
+  provider_order_id: string | null;
+  transfer_reference: string;
+  customer_note: string;
+  admin_notes: string;
+  status: 'pending' | 'paid' | 'rejected' | 'refunded';
+  reviewed_by: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 

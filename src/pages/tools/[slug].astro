@@ -18,9 +18,11 @@ import PdfMerger from '../../features/pdf/PdfMerger';
 import PdfSplitter from '../../features/pdf/PdfSplitter';
 import PdfCompressor from '../../features/pdf/PdfCompressor';
 
-// 10-11. Media Tools
+// 10-12. Media Tools
 import VideoToGif from '../../features/media/VideoToGif';
 import AudioExtractor from '../../features/media/AudioExtractor';
+import SinhalaCaptions from '../../features/media/SinhalaCaptions';
+import { SINHALA_GOOGLE_FONTS_URL } from '../../lib/captions/presets';
 
 // 12-15. AI, Dev & SEO
 import PromptOptimizer from '../../features/ai/PromptOptimizer';
@@ -59,6 +61,9 @@ const { tool } = Astro.props;
 ---
 
 <ToolLayout tool={tool}>
+  {tool.slug === 'sinhala-captions' && (
+    <link rel="stylesheet" href={SINHALA_GOOGLE_FONTS_URL} />
+  )}
   {tool.slug === 'exif-metadata-viewer' && <ExifViewer client:load />}
   {tool.slug === 'exif-privacy-cleaner' && <ExifCleaner client:load />}
   {tool.slug === 'ai-metadata-inspector' && <AiMetadataInspector client:load />}
@@ -70,6 +75,7 @@ const { tool } = Astro.props;
   {tool.slug === 'pdf-compressor' && <PdfCompressor client:load />}
   {tool.slug === 'video-to-gif' && <VideoToGif client:load />}
   {tool.slug === 'audio-extractor' && <AudioExtractor client:load />}
+  {tool.slug === 'sinhala-captions' && <SinhalaCaptions client:load />}
   {tool.slug === 'ai-prompt-optimizer' && <PromptOptimizer client:load />}
   {tool.slug === 'json-formatter' && <JsonFormatter client:load />}
   {tool.slug === 'base64-encoder-decoder' && <Base64Tool client:load />}
