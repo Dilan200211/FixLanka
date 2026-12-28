@@ -1,9 +1,14 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
   command = "npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+  # These values are shown to visitors by design, so secret scanning skips them.
+  # Never add real secrets here (GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY).
+  SECRETS_SCAN_OMIT_KEYS = "PUBLIC_BANK_NAME,PUBLIC_BANK_ACCOUNT_NAME,PUBLIC_BANK_ACCOUNT_NUMBER,PUBLIC_BANK_BRANCH,PUBLIC_BANK_WHATSAPP,PUBLIC_GA4_MEASUREMENT_ID,PUBLIC_GSC_VERIFICATION"
 
 # Global security headers
 [[headers]]
