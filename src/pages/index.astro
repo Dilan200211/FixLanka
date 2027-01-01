@@ -13,6 +13,8 @@ const allTools = getAllTools();
 const toolCount = allTools.length;
 
 const heroSlugs = [
+  'bank-statement-converter',
+  'pdf-redactor',
   'image-compressor',
   'pdf-merger',
   'exif-privacy-cleaner',
@@ -22,13 +24,39 @@ const heroSlugs = [
   'audio-extractor',
   'password-generator',
   'json-formatter',
-  'image-resizer',
-  'word-counter',
   'ai-metadata-inspector',
 ];
 const heroTools = heroSlugs
   .map((slug) => getToolBySlug(slug))
   .filter((t): t is ToolDefinition => Boolean(t));
+
+const flagshipFeatured = [
+  {
+    tool: getToolBySlug('bank-statement-converter'),
+    badge: 'Most Popular • Finance & Accounting',
+    highlights: ['Standard CSV & Excel (.xls)', 'QuickBooks & Xero templates', 'Multi-PDF batching, unlimited pages'],
+    workflows: [
+      { label: 'QuickBooks CSV', href: '/tools/pdf-bank-statement-to-quickbooks/' },
+      { label: 'Xero CSV', href: '/tools/pdf-bank-statement-to-xero/' },
+      { label: 'PDF to Excel', href: '/tools/bank-statement-pdf-to-excel/' },
+    ],
+  },
+  {
+    tool: getToolBySlug('pdf-redactor'),
+    badge: 'Privacy Flagship • Legal & HR',
+    highlights: ['True pixel flattening (no copyable text)', 'Auto-PII scan (SSN, Email, Phone, Cards, IBAN)', 'Metadata scrub + JSON audit report'],
+    workflows: [
+      { label: 'Redact SSN', href: '/tools/redact-ssn-from-pdf/' },
+      { label: 'Blackout PDF', href: '/tools/permanently-blackout-pdf/' },
+      { label: 'GDPR Redactor', href: '/tools/gdpr-pdf-redaction-tool/' },
+    ],
+  },
+].filter((item): item is { tool: ToolDefinition; badge: string; highlights: string[]; workflows: { label: string; href: string }[] } => Boolean(item.tool));
+
+const orderedAllTools = [
+  ...allTools.filter((t) => t.slug === 'bank-statement-converter' || t.slug === 'pdf-redactor'),
+  ...allTools.filter((t) => t.slug !== 'bank-statement-converter' && t.slug !== 'pdf-redactor'),
+];
 
 const valueProps = [
   { icon: 'HardDrive', title: 'Nothing uploaded', body: 'Your files are processed in your browser. They never touch a server.' },
@@ -128,6 +156,77 @@ const lastUpdated = new Date().toLocaleDateString('en-GB', { day: 'numeric', mon
     </div>
   </section>
 
+  {/* ───────────── Featured Flagship Tools ───────────── */}
+  <section id="featured-tools" class="container-x scroll-mt-24">
+    <hr class="rule mb-14" />
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <p class="eyebrow">Featured tools</p>
+        <h2 class="display-lg mt-3">High-privacy PDF tools, 100% free.</h2>
+      </div>
+      <a href="#all-tools" class="mono-label hover:underline underline-offset-4" style="color: var(--accent);">
+        Browse all {toolCount} tools →
+      </a>
+    </div>
+
+    <div class="mt-7 grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {flagshipFeatured.map(({ tool, badge, highlights, workflows }) => (
+        <div
+          class="panel p-6 sm:p-7 flex flex-col justify-between gap-6"
+          style="border-color: rgb(var(--accent-soft-rgb) / 0.35); background-image: radial-gradient(85% 65% at 100% 0%, rgb(var(--accent-soft-rgb) / 0.08), transparent 70%), var(--card-grad);"
+        >
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="chip chip-accent"><span class="dot"></span>{badge}</span>
+              <span class="mono-label">100% Free · Local RAM</span>
+            </div>
+
+            <div class="flex items-start gap-3.5">
+              <div class="well w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="color: var(--accent);">
+                <ToolIcon name={tool.icon} class="w-5 h-5" strokeWidth={1.8} />
+              </div>
+              <div class="space-y-1.5">
+                <h3 class="text-xl font-semibold text-dark-text tracking-tight">
+                  <a href={`/tools/${tool.slug}/`} class="hover:text-[color:var(--accent)] transition-colors">
+                    {tool.name}
+                  </a>
+                </h3>
+                <p class="text-sm text-dark-secondary leading-relaxed">{tool.description}</p>
+              </div>
+            </div>
+
+            <ul class="space-y-1.5 text-xs text-dark-secondary pt-1">
+              {highlights.map((item) => (
+                <li class="flex items-center gap-2">
+                  <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--accent);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="space-y-3 pt-4 border-t border-dark-border">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <a href={`/tools/${tool.slug}/`} class="btn btn-primary">
+                Open {tool.slug === 'pdf-redactor' ? 'PDF Redactor' : 'Statement Converter'} →
+              </a>
+              <div class="flex flex-wrap items-center gap-1.5">
+                {workflows.map((wf) => (
+                  <a
+                    href={wf.href}
+                    class="chip hover:border-dark-border-strong hover:text-[color:var(--accent)] transition-colors"
+                  >
+                    {wf.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
   {/* ───────────── Value props ───────────── */}
   <section class="container-x">
     <hr class="rule mb-14" />
@@ -194,7 +293,7 @@ const lastUpdated = new Date().toLocaleDateString('en-GB', { day: 'numeric', mon
     </div>
 
     <div id="tool-grid" class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {allTools.map((tool) => <ToolCard tool={tool} />)}
+      {orderedAllTools.map((tool) => <ToolCard tool={tool} />)}
     </div>
     <p id="tool-empty" class="hidden mt-10 text-center mono-label">No tools match that search. Try “photo”, “pdf” or “qr”.</p>
   </section>
