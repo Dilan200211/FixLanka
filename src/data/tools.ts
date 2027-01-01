@@ -1897,6 +1897,202 @@ export const TOOLS: ToolDefinition[] = [
     privacyNotice:
       'Video playback, caption styling, and burned-in video export run 100% inside your browser. For AI transcription, only a temporary speech audio track is processed and never stored.',
   },
+
+  // 28. Bank Statement PDF to CSV & Excel Converter
+  {
+    id: 'bank-statement-converter',
+    slug: 'bank-statement-converter',
+    name: 'Bank Statement PDF to CSV & Excel',
+    category: 'file-tools',
+    secondaryCategories: ['converter-tools', 'security-tools'],
+    description:
+      'Convert bank statement and invoice PDFs into clean CSV, Excel, QuickBooks, and Xero spreadsheets 100% locally in your browser with zero file uploads.',
+    shortDescription: 'Convert PDF bank statements to CSV, Excel, QuickBooks & Xero locally.',
+    icon: 'FileSpreadsheet',
+    keywords: [
+      'bank statement pdf to csv',
+      'convert bank statement to excel',
+      'pdf bank statement converter',
+      'quickbooks csv converter',
+      'xero bank statement csv',
+      'private bank statement parser',
+    ],
+    primaryKeyword: 'Bank Statement PDF to CSV Converter',
+    secondaryKeywords: [
+      'convert bank statement pdf to excel',
+      'pdf to quickbooks csv',
+      'bank statement to xero csv',
+      'extract transactions from pdf',
+    ],
+    longTailKeywords: [
+      'convert pdf bank statement to csv without uploading to server',
+      'extract bank transactions from pdf into quickbooks format',
+      'batch convert monthly bank statements to excel privately',
+    ],
+    questionKeywords: [
+      'how to convert a bank statement pdf to csv safely',
+      'is it safe to upload bank statements to online converters',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['application/pdf'],
+    supportedOutputTypes: ['text/csv', 'application/vnd.ms-excel'],
+    maxFileSize: 52428800,
+    maxFileSizeFormatted: '50 MB',
+    acceptsMultipleFiles: true,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: true,
+    relatedTools: ['pdf-redactor', 'pdf-merger', 'pdf-splitter'],
+    relatedArticles: [
+      'convert-bank-statement-pdf-to-csv-without-uploading',
+      'import-pdf-bank-statements-into-quickbooks-and-xero',
+      'how-to-reduce-pdf-file-size',
+    ],
+    seoTitle: 'Bank Statement PDF to CSV & Excel — Private Local Converter',
+    seoDescription:
+      'Convert PDF bank statements into clean CSV, Excel, QuickBooks, and Xero files directly in your browser. Zero server uploads for maximum financial privacy.',
+    instructions: [
+      'Drop one or more digital bank statement PDFs into the converter.',
+      'FixLanka extracts dates, descriptions, debits, credits, and running balances locally in your browser.',
+      'Review, filter, edit descriptions/categories, or flip debit/credit signs in the interactive table.',
+      'Export to Standard CSV, Excel (.xls), QuickBooks CSV, or Xero CSV for free with no page limits.',
+    ],
+    featuresList: [
+      '100% client-side PDF parsing — your financial statements never touch external servers',
+      'Smart date, debit/credit column, currency, and running balance detection',
+      'Interactive spreadsheet preview with inline editing and auto-categorization',
+      'One-click exports for Standard CSV, Excel, QuickBooks, and Xero',
+    ],
+    examples: [
+      {
+        title: 'Monthly bookkeeping import for QuickBooks',
+        input: 'chase_statement_march.pdf (4 pages, 84 transactions)',
+        output: 'Clean Date, Description, Amount CSV formatted for direct QuickBooks Online import.',
+      },
+      {
+        title: 'Batch quarterly tax prep',
+        input: 'jan.pdf, feb.pdf, mar.pdf (combined in one session)',
+        output: 'Unified Excel workbook with auto-categorized expenses and cash-flow totals.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Are my bank statements uploaded to a server?',
+        answer:
+          'Never. All PDF text extraction, transaction parsing, and CSV/Excel generation happen strictly inside your browser memory. Your financial data never leaves your computer.',
+      },
+      {
+        question: 'Is this Bank Statement PDF to CSV converter really free?',
+        answer:
+          'Yes — 100% free with no registration, no watermarks, and no page limits. You can convert single or multiple PDF statements into Standard CSV, Excel (.xls), QuickBooks CSV, and Xero CSV directly in your browser.',
+      },
+      {
+        question: 'Does this work with scanned image PDFs?',
+        answer:
+          'This tool is optimized for digital text-based PDFs downloaded directly from online banking portals (Chase, Bank of America, Barclays, HSBC, Revolut, Wise, etc.). Scanned paper statements without an embedded text layer require OCR first.',
+      },
+    ],
+    privacyNotice:
+      'Your bank statements are parsed strictly inside local browser memory. Zero financial records or PDFs are uploaded or stored remotely.',
+  },
+
+  // 29. True PDF Redactor & PII Scrubber
+  {
+    id: 'pdf-redactor',
+    slug: 'pdf-redactor',
+    name: 'True PDF Redactor & PII Scrubber',
+    category: 'security-tools',
+    secondaryCategories: ['file-tools'],
+    description:
+      'Permanently redact confidential text, emails, SSNs, phone numbers, credit cards, and IBANs from PDFs locally in your browser by flattening pixels and stripping all underlying text and metadata.',
+    shortDescription: 'Permanently blackout sensitive PDF data & auto-scrub PII locally.',
+    icon: 'ShieldAlert',
+    keywords: [
+      'redact pdf online',
+      'permanently blackout pdf',
+      'pdf pii redactor',
+      'remove sensitive info from pdf',
+      'gdpr pdf redaction',
+      'blackout text in pdf permanently',
+    ],
+    primaryKeyword: 'True PDF Redactor & PII Scrubber',
+    secondaryKeywords: [
+      'redact pdf without uploading',
+      'permanent pdf blackout tool',
+      'auto redact ssn email phone pdf',
+      'strip hidden text from pdf',
+    ],
+    longTailKeywords: [
+      'how to permanently redact a pdf so text cannot be copied',
+      'redact confidential legal pdf without uploading to cloud',
+      'auto detect and redact pii in pdf documents locally',
+    ],
+    questionKeywords: [
+      'does drawing a black box in pdf actually redact text',
+      'how do I permanently remove sensitive information from a pdf',
+    ],
+    searchIntent: 'transactional-utility',
+    supportedInputTypes: ['application/pdf'],
+    supportedOutputTypes: ['application/pdf', 'application/json'],
+    maxFileSize: 52428800,
+    maxFileSizeFormatted: '50 MB',
+    acceptsMultipleFiles: false,
+    processingMode: 'client',
+    availabilityStatus: 'available',
+    featured: true,
+    relatedTools: ['bank-statement-converter', 'exif-privacy-cleaner', 'pdf-compressor'],
+    relatedArticles: [
+      'does-drawing-a-black-box-in-pdf-actually-hide-text',
+      'remove-personal-information-pii-from-pdf-before-sharing',
+      'how-to-reduce-pdf-file-size',
+    ],
+    seoTitle: 'True PDF Redactor & PII Scrubber — Permanent Local Blackout',
+    seoDescription:
+      'Permanently redact confidential PDFs locally with zero uploads. Auto-detect emails, SSNs, phones, cards, and IBANs, then flatten pages to strip hidden text.',
+    instructions: [
+      'Drop any confidential PDF contract, HR record, or legal document.',
+      'Click and drag directly on the page to draw manual redaction boxes, or run the Auto-PII Scanner to detect emails, phones, SSNs, cards, IBANs, and custom keywords.',
+      'Review and toggle any detected items page by page.',
+      'Export the permanently flattened PDF (plus an optional JSON compliance audit certificate).',
+    ],
+    featuresList: [
+      'True permanent redaction: rasterizes pages and strips underlying text & PDF metadata',
+      'Auto-detects Emails, Phone Numbers, SSNs, Luhn-verified Credit Cards, IBANs, IP addresses, and custom names',
+      '100% browser-local execution — confidential documents never leave your device',
+      'Optional downloadable JSON Redaction Audit Certificate for legal & GDPR records',
+    ],
+    examples: [
+      {
+        title: 'Sanitize an HR or legal contract before sharing',
+        input: 'employment_agreement.pdf (6 pages containing SSN, phone, and salary)',
+        output: 'Flattened PDF with all PII permanently burned out and zero copyable underlying text.',
+      },
+      {
+        title: 'Journalist or FOIA document release',
+        input: 'internal_memo.pdf with custom source names',
+        output: 'Redacted PDF with custom keyword matches scrubbed + timestamped audit JSON.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Why is this called "True" PDF redaction?',
+        answer:
+          'Many basic PDF editors only draw a black rectangle on top of text, meaning anyone can still highlight, copy, or extract the hidden text underneath. FixLanka renders each page to pixels, burns the opaque redaction masks directly into the image, rebuilds a brand-new PDF with zero text layer, and strips all document metadata.',
+      },
+      {
+        question: 'Are my confidential PDFs uploaded to FixLanka servers?',
+        answer:
+          'No. Every step—PDF rendering, PII pattern detection, pixel flattening, and export—runs strictly inside your local browser memory.',
+      },
+      {
+        question: 'Is this PDF redaction tool completely free?',
+        answer:
+          'Yes — 100% free with no account required, no watermarks, and no page limits. Manual redaction, Auto-PII scanning, multi-page permanent flattening, and JSON compliance audit certificates are all free to use.',
+      },
+    ],
+    privacyNotice:
+      'Your confidential PDF is processed exclusively in your local browser memory. No document content or redacted values ever leave your device.',
+  },
 ];
 
 // Helper functions for registry querying

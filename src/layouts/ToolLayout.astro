@@ -5,6 +5,7 @@ import SchemaOrg from '../components/seo/SchemaOrg.astro';
 import type { ToolDefinition } from '../types/tool';
 import { CATEGORIES } from '../data/categories';
 import { getRelatedTools } from '../data/tools';
+import { SEO_LANDING_PAGES } from '../data/seoLandingPages';
 import { getArticlesForTool } from '../lib/blog/articles';
 
 interface Props {
@@ -15,9 +16,14 @@ const { tool } = Astro.props;
 const category = CATEGORIES[tool.category];
 const relatedTools = getRelatedTools(tool.slug);
 const relatedArticles = await getArticlesForTool(tool.slug);
+const currentLanding = SEO_LANDING_PAGES.find((p) => p.slug === tool.slug);
+const clusterParentSlug = currentLanding ? currentLanding.parentToolSlug : tool.slug;
+const specializedWorkflows = SEO_LANDING_PAGES.filter(
+  (p) => p.parentToolSlug === clusterParentSlug && p.slug !== tool.slug
+);
 const canonical = `https://fixlanka.com/tools/${tool.slug}/`;
 
-const schemaData = [
+const schemaData: Record<string, unknown>[] = [
   {
     '@type': 'SoftwareApplication',
     name: tool.name,
@@ -57,6 +63,36 @@ const schemaData = [
     ],
   },
 ];
+
+if (tool.instructions && tool.instructions.length > 0) {
+  schemaData.push({
+    '@type': 'HowTo',
+    name: `How to use ${tool.name}`,
+    description: tool.seoDescription,
+    totalTime: 'PT1M',
+    tool: [{ '@type': 'HowToTool', name: 'Modern Web Browser' }],
+    step: tool.instructions.map((text, idx) => ({
+      '@type': 'HowToStep',
+      position: idx + 1,
+      name: `Step ${idx + 1}`,
+      text,
+    })),
+  });
+}
+
+if (tool.faqs && tool.faqs.length > 0) {
+  schemaData.push({
+    '@type': 'FAQPage',
+    mainEntity: tool.faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  });
+}
 ---
 
 <BaseLayout
@@ -220,6 +256,27 @@ const schemaData = [
               <h3 class="text-sm font-semibold text-dark-text">{faq.question}</h3>
               <p class="text-xs text-dark-secondary leading-relaxed">{faq.answer}</p>
             </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {/* 9b. Specialized SEO Workflows (Internal Cluster Links) */}
+    {specializedWorkflows.length > 0 && (
+      <section class="space-y-4 pt-6 border-t border-dark-border">
+        <h2 class="text-xl font-semibold text-dark-text tracking-tight">Specialized workflows</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {specializedWorkflows.map((wf) => (
+            <a
+              href={`/tools/${wf.slug}/`}
+              class="p-4 rounded-xl bg-dark-card border border-dark-border hover:border-brand-500/40 transition-colors space-y-1.5"
+            >
+              <div class="text-sm font-semibold text-dark-text">{wf.name}</div>
+              <p class="text-xs text-dark-secondary line-clamp-2">{wf.shortDescription}</p>
+              <span class="inline-block text-xs font-medium text-brand-700 dark:text-brand-400 pt-1">
+                Open workflow →
+              </span>
+            </a>
           ))}
         </div>
       </section>

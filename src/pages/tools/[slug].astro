@@ -1,6 +1,7 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import { getAllTools } from '../../data/tools';
+import { SEO_LANDING_PAGES } from '../../data/seoLandingPages';
 import type { ToolDefinition } from '../../types/tool';
 
 // 1-3. Privacy & Metadata
@@ -17,6 +18,8 @@ import ImageConverter from '../../features/image/ImageConverter';
 import PdfMerger from '../../features/pdf/PdfMerger';
 import PdfSplitter from '../../features/pdf/PdfSplitter';
 import PdfCompressor from '../../features/pdf/PdfCompressor';
+import BankStatementConverter from '../../features/pdf/BankStatementConverter';
+import PdfRedactor from '../../features/pdf/PdfRedactor';
 
 // 10-12. Media Tools
 import VideoToGif from '../../features/media/VideoToGif';
@@ -47,17 +50,23 @@ import SvgToPng from '../../features/converter/SvgToPng';
 
 export function getStaticPaths() {
   const tools = getAllTools();
-  return tools.map((tool) => ({
+  const basePaths = tools.map((tool) => ({
     params: { slug: tool.slug },
-    props: { tool },
+    props: { tool, componentKey: tool.slug },
   }));
+  const seoPaths = SEO_LANDING_PAGES.map((page) => ({
+    params: { slug: page.slug },
+    props: { tool: page as ToolDefinition, componentKey: page.componentKey },
+  }));
+  return [...basePaths, ...seoPaths];
 }
 
 interface Props {
   tool: ToolDefinition;
+  componentKey: string;
 }
 
-const { tool } = Astro.props;
+const { tool, componentKey } = Astro.props;
 ---
 
 <ToolLayout tool={tool}>
@@ -91,4 +100,6 @@ const { tool } = Astro.props;
   {tool.slug === 'case-converter' && <CaseConverter client:load />}
   {tool.slug === 'uuid-generator' && <UuidGenerator client:load />}
   {tool.slug === 'svg-to-png' && <SvgToPng client:load />}
+  {componentKey === 'bank-statement-converter' && <BankStatementConverter client:load />}
+  {componentKey === 'pdf-redactor' && <PdfRedactor client:load />}
 </ToolLayout>

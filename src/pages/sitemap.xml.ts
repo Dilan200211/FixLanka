@@ -2,6 +2,7 @@ export const prerender = false;
 
 import type { APIRoute } from 'astro';
 import { getAllTools } from '../data/tools';
+import { SEO_LANDING_PAGES } from '../data/seoLandingPages';
 import { CATEGORY_LIST } from '../data/categories';
 import { BLOG_CATEGORIES } from '../data/blogCategories';
 import { getPublishedArticles } from '../lib/blog/articles';
@@ -47,6 +48,15 @@ export const GET: APIRoute = async () => {
   for (const tool of tools) {
     urls.push({
       loc: `${baseUrl}/tools/${tool.slug}/`,
+      lastmod: today,
+      changefreq: 'weekly',
+      priority: '0.8',
+    });
+  }
+
+  for (const landing of SEO_LANDING_PAGES) {
+    urls.push({
+      loc: `${baseUrl}/tools/${landing.slug}/`,
       lastmod: today,
       changefreq: 'weekly',
       priority: '0.8',
