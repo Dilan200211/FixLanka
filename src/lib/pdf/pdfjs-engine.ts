@@ -11,17 +11,13 @@ export interface PdfTextItem {
   viewportHeight: number;
 }
 
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+
 let pdfjsLoaded: typeof import('pdfjs-dist/legacy/build/pdf.mjs') | null = null;
 
 async function getPdfJs(): Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> {
   if (pdfjsLoaded) return pdfjsLoaded;
-  // Use the legacy build so modern ES2026 APIs (e.g. Map.prototype.getOrInsertComputed)
-  // are polyfilled across all desktop & mobile browsers.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const workerUrl = new URL(
-    'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
-    import.meta.url
-  ).toString();
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   pdfjsLoaded = pdfjs;
   return pdfjs;

@@ -92,7 +92,7 @@ export default function BankStatementConverter() {
       setError(
         err?.message?.toLowerCase().includes('password')
           ? 'This PDF is password-protected. Please unlock it first before converting.'
-          : 'Could not parse this PDF. Please verify it is a valid, uncorrupted bank statement PDF.'
+          : `Could not parse this PDF${err?.message ? ` (${err.message})` : ''}. Please verify it is a valid, uncorrupted bank statement PDF.`
       );
     } finally {
       setParsing(false);

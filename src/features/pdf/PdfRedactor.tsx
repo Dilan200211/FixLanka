@@ -123,7 +123,7 @@ export default function PdfRedactor() {
       setError(
         err?.message?.toLowerCase().includes('password')
           ? 'This PDF is password-protected. Please unlock it first.'
-          : 'Could not open this PDF. Please verify it is a valid PDF document.'
+          : `Could not open this PDF${err?.message ? ` (${err.message})` : ''}. Please verify it is a valid PDF document.`
       );
     } finally {
       setLoading(false);
